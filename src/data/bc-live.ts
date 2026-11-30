@@ -3,8 +3,9 @@
  * page de résultats et le bloc « en direct » des 93 fiches de circonscription.
  */
 import { partyMeta } from '../lib/riding-adapters/parties';
-import ridingsSource from '../../web_data/british-columbia/ridings.json';
-import membersSource from '../../web_data/british-columbia/members.json';
+// Archive de la veille du 24 oct. 2026 : le desk courant sert bc_45 depuis le 30 nov.
+import ridingsSource from './british-columbia-2026-eve/ridings.json';
+import membersSource from './british-columbia-2026-eve/members.json';
 
 type Locale = 'fr' | 'en' | 'es';
 

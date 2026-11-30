@@ -22,7 +22,11 @@ import { ridingSlug } from './types';
 import { partyMeta } from './parties';
 import ridingsSource from '../../../web_data/british-columbia/ridings.json';
 import membersSource from '../../../web_data/british-columbia/members.json';
-import candidatesSource from '../../../web_data/british-columbia/candidates_2024.json';
+// Depuis le passage à bc_45 (30 nov. 2026), les fiches montrent les candidats
+// et les voix du 24 octobre 2026 (dépouillement final), base de la projection.
+import candidatesSource from '../../../web_data/british-columbia/candidates_2026.json';
+import { jurisdictions } from '../../data/jurisdictions';
+import { assertPhaseData } from '../phase-guard';
 import shapesSource from '../../../web_data/british-columbia/shapes.json';
 import centroidsSource from '../../../web_data/british-columbia/centroids.json';
 import historyIndex from '../../../web_data/british-columbia/history/index.json';
@@ -52,6 +56,7 @@ type RawRiding = {
   baseline_cycle?: string;
 };
 
+assertPhaseData(jurisdictions.britishColumbia, (ridingsSource as any).meta, 'web_data/british-columbia/ridings.json');
 const ridings = (ridingsSource as { ridings: RawRiding[]; meta: { run_date: string } }).ridings;
 const META = (ridingsSource as { meta: { run_date: string } }).meta;
 const members = membersSource as Record<string, RidingMember | undefined>;
@@ -142,7 +147,9 @@ function adaptOne(raw: RawRiding): RidingData {
   }
   const baseline = raw.baseline_cycle && raw.baseline_result
     ? {
-        cycle: raw.baseline_cycle,
+        // Le cycle du moteur porte le rang de la législature (bc_44) ; les
+        // sections affichent l'année du scrutin.
+        cycle: raw.baseline_cycle === 'bc_44' ? 'bc_2026' : raw.baseline_cycle,
         winner: String(raw.baseline_result.winner ?? ''),
         margin: Number(raw.baseline_result.margin ?? 0),
         turnout_pct: typeof raw.baseline_result.turnout_pct === 'number'

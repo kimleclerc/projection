@@ -1,7 +1,6 @@
 ---
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
-import BritishColumbiaRidingLive from '../../../../../components/BritishColumbiaRidingLive.astro';
 import { getAllBcRidings } from '../../../../../lib/riding-adapters/bc';
 
 export function getStaticPaths() {
@@ -15,8 +14,8 @@ const { data } = Astro.props;
 const canonical = `https://vote-scope.com/en/canada/british-columbia/ridings/${data.slug}`;
 const alternates = { en: `https://vote-scope.com/en/canada/british-columbia/ridings/${data.slug}`, fr: `https://vote-scope.com/fr/canada/colombie-britannique/circonscriptions/${data.slug}`, es: `https://vote-scope.com/es/canada/columbia-britanica/distritos/${data.slug}` };
 const name = data.name.en;
-const title = `${name} — Provincial projection (British Columbia) — Vote-Scope`;
-const description = `Vote-Scope — ${name} : vote shares, win probability, sitting member and 2024 candidates.`;
+const title = `${name} — 2030 projection and 2026 result (British Columbia) — Vote-Scope`;
+const description = `${name}: projection for the next British Columbia election, the MLA elected on October 24, 2026, and every candidate’s votes in 2026.`;
 ---
 
 <EditorialLayout
@@ -49,6 +48,5 @@ const description = `Vote-Scope — ${name} : vote shares, win probability, sitt
   ]}
 >
   <RidingPage data={data} lang="en">
-    <BritishColumbiaRidingLive slot="local-feature" locale="en" ridingId={data.id} name={name} />
   </RidingPage>
 </EditorialLayout>

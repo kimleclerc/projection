@@ -72,6 +72,14 @@ const pageTitle = latestPollDate
   ? `${titleBase} ${dateCopy.at} ${latestPollDate} — Vote-Scope`
   : `${titleBase} — Vote-Scope`;
 const lede = copy.lede1.replace(/<[^>]+>/g, '');
+// Cycle ouvert au lendemain d'un scrutin, avant le premier sondage : le dire,
+// plutôt que de laisser un tableau vide sous « la tendance face au modèle ».
+const EMPTY = {
+  fr: 'Aucun sondage n’a encore été publié depuis l’élection. Cette page s’allumera avec le premier.',
+  en: 'No poll has been published since the election yet. This page will fill in with the first one.',
+  es: 'Aún no se ha publicado ninguna encuesta desde la elección. Esta página se llenará con la primera.',
+} as const;
+const noPollsYet = (meta.n_polls ?? 0) === 0;
 const description = latestPollDate
   ? `${dateCopy.lead(meta.n_polls, latestPollDate)} ${lede}`
   : lede;
@@ -103,11 +111,12 @@ const description = latestPollDate
       <h1>{copy.h1}</h1>
       <p class="lede" set:html={copy.lede1}></p>
       <p class="lede" set:html={copy.lede2}></p>
+      {noPollsYet && <p class="lede polls-empty">{EMPTY[lang] ?? EMPTY.en}</p>}
       {chartShare && <ShareModule lang={lang} kind="chart" election={webKey} runDate={chartShare} client:idle />}
     </div>
   </section>
 
-  <PollsHub
+  {!noPollsYet && <PollsHub
     lang={lang}
     meta={meta}
     polls={polls}
@@ -116,7 +125,7 @@ const description = latestPollDate
     trend={trend}
     pollsBase={pollsBase}
     share={share}
-  />
+  />}
 </EditorialLayout>
 
 <style>
@@ -126,4 +135,5 @@ const description = latestPollDate
   .polls-hero .lede { max-width: 760px; font-family: var(--serif); font-size: clamp(17px, 1.8vw, 20px); line-height: 1.55; color: var(--ink-2); }
   .polls-hero .lede + .lede { margin-top: 14px; }
   .polls-hero .lede :global(em) { font-style: italic; }
+  .polls-hero .polls-empty { color: var(--ink); font-weight: 600; }
 </style>

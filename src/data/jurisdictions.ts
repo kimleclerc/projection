@@ -166,6 +166,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
 
   britishColumbia: {
     id: 'british-columbia',
+    // Entre deux élections depuis le 30 novembre 2026 : projection du scrutin
+    // du 19 octobre 2030 sur la base des résultats officiels du 24 octobre
+    // 2026 (dépouillement final). Les sondages et la projection de la veille
+    // de 2026 sont archivés dans src/data/british-columbia-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'bc_45',
     dataPath: 'british-columbia',
     geoPath: 'british-columbia',
     heroTitle: {
@@ -184,34 +190,35 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Fuentes: Elections BC, sondeadoras públicas',
     },
     mapSubtitle: {
-      fr: 'Projection par circonscription fondée sur les résultats de 2024, les sondages provinciaux et les ajustements régionaux. Le scrutin de 2024 s\'est tenu sur la carte actuelle à 93 sièges.',
-      en: 'Riding projection based on the 2024 results, provincial polling and regional adjustments. The 2024 election was fought on the current 93-seat map.',
-      es: 'Proyección por distrito basada en los resultados de 2024, las encuestas provinciales y los ajustes regionales. La elección de 2024 se celebró con el mapa actual de 93 escaños.',
+      fr: 'Projection par circonscription à partir des résultats officiels du 24 octobre 2026. Aucun sondage n’a encore été publié depuis le scrutin : la projection bougera avec les premiers.',
+      en: 'Riding projection built on the official October 24, 2026 results. No poll has been published since the election yet: the projection will move with the first ones.',
+      es: 'Proyección por distrito a partir de los resultados oficiales del 24 de octubre de 2026. Aún no se ha publicado ninguna encuesta desde la elección: la proyección se moverá con las primeras.',
     },
     pageTitle: {
-      fr: 'Élections Colombie-Britannique 2026 : sondages et projection du 24 octobre — Vote-Scope',
-      en: 'BC Election 2026: Polls & Forecast for October 24 — Vote-Scope',
-      es: 'Elecciones provinciales de Columbia Británica 2026: encuestas y pronóstico — Vote-Scope',
+      fr: 'Qui va gagner les prochaines élections en Colombie-Britannique ? — Vote-Scope',
+      en: 'Who Will Win the Next BC Election? — Vote-Scope',
+      es: '¿Quién ganará las próximas elecciones de Columbia Británica? — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Élections anticipées en Colombie-Britannique le 24 octobre 2026 : sondages agrégés et projection des 93 circonscriptions. Le NPD de David Eby face aux conservateurs, rejoints par sept députés de CentreBC, à CentreBC d’Elenore Sturko et à OneBC, après un mois de défections sans précédent. Mise à jour à chaque sondage.',
-      en: 'BC election 2026 on October 24: polls and seat forecast for all 93 ridings. David Eby’s NDP against the BC Conservatives, rejoined by seven CentreBC MLAs, Elenore Sturko’s CentreBC and OneBC after a month of unprecedented defections. Updated with every new poll.',
-      es: 'Elecciones provinciales anticipadas en Columbia Británica el 24 de octubre de 2026: encuestas y pronóstico de los 93 distritos. El NDP de David Eby frente a los conservadores, a los que se han sumado siete diputados de CentreBC, el CentreBC de Elenore Sturko y OneBC, tras un mes de deserciones sin precedentes. Actualizado con cada encuesta.',
+      fr: 'Qui gagnerait si la Colombie-Britannique votait aujourd’hui ? Projection des 93 circonscriptions sur la base de l’élection du 24 octobre 2026, remportée par les conservateurs, et probabilités de majorité. Prochain scrutin : 19 octobre 2030.',
+      en: 'Who would win if British Columbia voted today? All 93 ridings projected from the October 24, 2026 election, won by the Conservatives, with majority odds. Next election: October 19, 2030.',
+      es: '¿Quién ganaría si Columbia Británica votara hoy? Proyección de los 93 distritos a partir de la elección del 24 de octubre de 2026, ganada por los conservadores, y probabilidades de mayoría. Próxima elección: 19 de octubre de 2030.',
     },
-    baselineYear: 2024,
+    baselineYear: 2026,
     seatsTotal: 93,
     byelections: false,
     mapCenter: [54, -125],
     mapZoom: 5,
     idProp: 'riding_id',
-    parties: ['bc_ndp', 'bc_con', 'bc_grn', 'bc_onebc', 'bc_centre', 'bc_oth'],
-    showAtZeroSeats: ['bc_centre', 'bc_onebc'],
+    parties: ['bc_con', 'bc_ndp', 'bc_grn', 'bc_onebc', 'bc_centre', 'bc_oth'],
     slug: { en: 'british-columbia', fr: 'colombie-britannique' },
     currentPage: 'canada',
-    electionDate: '2026-10-24',
+    // Date fixée par la loi électorale : troisième samedi d'octobre de la
+    // quatrième année civile suivant la générale précédente.
+    electionDate: '2030-10-19',
     countdown: {
-      title: { fr: 'La Colombie-Britannique vote le 24 octobre.', en: 'British Columbia votes on October 24.', es: 'Columbia Británica vota el 24 de octubre.' },
-      kicker: { fr: 'Compte à rebours C.-B. 2026', en: 'B.C. 2026 countdown', es: 'Cuenta atrás C. B. 2026' },
+      title: { fr: 'La Colombie-Britannique vote le 19 octobre 2030.', en: 'British Columbia votes on October 19, 2030.', es: 'Columbia Británica vota el 19 de octubre de 2030.' },
+      kicker: { fr: 'Prochaine élection générale', en: 'Next general election', es: 'Próxima elección general' },
     },
   },
 

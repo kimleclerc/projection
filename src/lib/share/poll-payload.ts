@@ -14,7 +14,7 @@ export interface Chip { code: string; label: string; color: string }
 /** Jour du scrutin à venir, par tableau. Un scrutin passé n'est pas affiché. */
 const VOTE_DAY: Record<string, string> = {
   'us-house': '2026-11-03', 'us-senate': '2026-11-03', 'us-governor': '2026-11-03',
-  'british-columbia': '2026-10-24', spain: '2026-11-29',
+  'british-columbia': '2030-10-19', spain: '2026-11-29',
 };
 export const voteDayFor = (key: string, today: string): string | undefined => {
   const d = VOTE_DAY[key];

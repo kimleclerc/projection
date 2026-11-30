@@ -68,20 +68,20 @@ const PATHS = {
 
 const rows = [
   {
-    election: L('Colombie-Britannique', 'British Columbia', 'Columbia Británica'),
-    when: L('Vote le 24 octobre 2026', 'Votes October 24, 2026', 'Vota el 24 de octubre de 2026'),
-    jur: 'british-columbia', party: bc.party,
-    seats: `${bc.seats_projected} / ${bcData.meta.total_seats}`,
-    chance: pctChance(bc.p_majority),
-    href: root + PATHS.bc, ridings: root + PATHS.bcRidings, n: bcData.meta.total_seats,
-  },
-  {
     election: L('Québec', 'Quebec', 'Quebec'),
     when: L('Cycle 2030 · Vote le 7 octobre 2030', '2030 cycle · Votes October 7, 2030', 'Ciclo 2030 · Vota el 7 de octubre de 2030'),
     jur: 'quebec', party: qc.party,
     seats: `${qc.seats_projected} / ${quebecData.meta.total_seats}`,
     chance: pctChance(qc.p_majority),
     href: root + PATHS.quebec, ridings: root + PATHS.quebecRidings, n: quebecData.meta.total_seats,
+  },
+  {
+    election: L('Colombie-Britannique', 'British Columbia', 'Columbia Británica'),
+    when: L('Cycle 2030 · Vote le 19 octobre 2030', '2030 cycle · Votes October 19, 2030', 'Ciclo 2030 · Vota el 19 de octubre de 2030'),
+    jur: 'british-columbia', party: bc.party,
+    seats: `${bc.seats_projected} / ${bcData.meta.total_seats}`,
+    chance: pctChance(bc.p_majority),
+    href: root + PATHS.bc, ridings: root + PATHS.bcRidings, n: bcData.meta.total_seats,
   },
   {
     election: L('Canada (fédéral)', 'Canada (federal)', 'Canadá (federal)'),
@@ -116,9 +116,9 @@ const answer = by
       `${cap(byWords[nBy] ?? String(nBy))} elecciones parciales federales se celebran el ${longDate(by.date, lang)}. ${byFlips.length ? `Nuestra proyección da ${byFlips.length === 1 ? 'un cambio de manos' : `${byWords[byFlips.length]} cambios de manos`}: ${byFlips.map((r) => r.name).join(', ')}.` : 'Nuestra proyección no da ningún cambio de manos.'}`,
     )
   : L(
-      `La Colombie-Britannique vote le 24 octobre : ${subject('british-columbia', bc.party)} sont projetés à ${bc.seats_projected} sièges sur ${bcData.meta.total_seats}, avec ${pctChance(bc.p_majority)} de chances de majorité.`,
-      `British Columbia votes on October 24: ${subject('british-columbia', bc.party)} are projected to win ${bc.seats_projected} of ${bcData.meta.total_seats} seats, with a ${pctChance(bc.p_majority)} chance of a majority.`,
-      `Columbia Británica vota el 24 de octubre: ${subject('british-columbia', bc.party)} obtendrían ${bc.seats_projected} de ${bcData.meta.total_seats} escaños, con un ${pctChance(bc.p_majority)} de probabilidades de mayoría.`,
+      `Prochaines générales provinciales : le Québec le 7 octobre 2030, la Colombie-Britannique le 19 octobre. Si la C.-B. votait aujourd’hui, ${subject('british-columbia', bc.party)} seraient projetés à ${bc.seats_projected} sièges sur ${bcData.meta.total_seats}, avec ${pctChance(bc.p_majority)} de chances de majorité.`,
+      `Next provincial general elections: Quebec on October 7, 2030, British Columbia on October 19. If B.C. voted today, ${subject('british-columbia', bc.party)} would be projected to win ${bc.seats_projected} of ${bcData.meta.total_seats} seats, with a ${pctChance(bc.p_majority)} chance of a majority.`,
+      `Próximas elecciones provinciales: Quebec el 7 de octubre de 2030 y Columbia Británica el 19 de octubre. Si Columbia Británica votara hoy, ${subject('british-columbia', bc.party)} obtendrían ${bc.seats_projected} de ${bcData.meta.total_seats} escaños, con un ${pctChance(bc.p_majority)} de probabilidades de mayoría.`,
     );
 const byShare = by ? {
   card: 'slate' as const,

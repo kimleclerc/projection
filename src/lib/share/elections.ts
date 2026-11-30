@@ -57,10 +57,10 @@ export const SHARE_ELECTIONS: Record<string, ShareElection> = {
   },
   'british-columbia': {
     name: { fr: 'Colombie-Britannique', en: 'British Columbia', es: 'Columbia Británica' },
-    question: { fr: 'Qui gagnera en Colombie-Britannique ?', en: 'Who will win British Columbia?', es: '¿Quién ganará en Columbia Británica?' },
-    when: { fr: '24 octobre 2026', en: 'October 24, 2026', es: '24 de octubre de 2026' },
+    question: { fr: 'Qui gouvernerait la Colombie-Britannique ?', en: 'Who would govern British Columbia?', es: '¿Quién gobernaría Columbia Británica?' },
+    when: { fr: '19 octobre 2030', en: 'October 19, 2030', es: '19 de octubre de 2030' },
     page: { fr: '/fr/canada/colombie-britannique/', en: '/en/canada/british-columbia/', es: '/es/canada/columbia-britanica/' },
-    unit: 'riding', fullChamber: true, baselineYear: 2024, date: '2026-10-24',
+    unit: 'riding', fullChamber: true, baselineYear: 2026, date: '2030-10-19',
   },
   ontario: {
     name: { fr: 'Ontario', en: 'Ontario', es: 'Ontario' },
