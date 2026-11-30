@@ -6,6 +6,7 @@ import type { RidingData, Lang } from '../../../lib/riding-adapters/types';
 import { LABS_FOR_JURISDICTION, compareRows, loadLabs, labsUrl, partyLabel, partyColor, pct, fmtDate } from '../../../lib/labs';
 import { MODEL_RELEASES } from '../../../data/modelVersion';
 
+import { jurisdictions } from '../../../data/jurisdictions';
 interface Props { data: RidingData; lang: Lang }
 const { data, lang } = Astro.props;
 const key = LABS_FOR_JURISDICTION[data.jurisdiction];
@@ -13,7 +14,10 @@ const key = LABS_FOR_JURISDICTION[data.jurisdiction];
 // cycle : entre deux élections, la fiche projette qc_2030 et les chiffres
 // d'Orbite de la veille de 2026 n'ont plus rien à comparer.
 const sameCycle = !key || !/^[a-z]+_\d+$/.test(key) || !data.cycle || data.cycle === key;
-const row = key && sameCycle ? compareRows(key).find((r) => Number(r.id) === Number(data.id)) : undefined;
+// Même règle pour un desk dont la clé Labs ne porte pas de cycle (us_house) :
+// en phase « entre deux élections », Orbite ne compare que la veille de 2026.
+const between = Object.values(jurisdictions).some((j) => j.id === data.jurisdiction && j.phase === 'between');
+const row = key && sameCycle && !between ? compareRows(key).find((r) => Number(r.id) === Number(data.id)) : undefined;
 const desk = row && key ? loadLabs(key) : null;
 const refName = MODEL_RELEASES[0].name;
 

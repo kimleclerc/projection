@@ -3,47 +3,40 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import UsMidtermsLive from '../../../components/UsMidtermsLive.astro';
-import { usShareMeta, usLiveJsonLd } from '../../../data/us-live';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import PolymarketEmbed from '../../../components/PolymarketEmbed.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import houseMeta from '../../../../web_data/us-house/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
 
+// Entre deux élections depuis le 30 nov. 2026 : projection de 2028 sur la base
+// des résultats du 3 novembre 2026 (voir jurisdictions.ts).
 const j = jurisdictions.usHouse;
-// Semaine du vote : le titre et la description disent ce que la page montre et la projection chiffrée.
-const share = usShareMeta('house', 'es');
 const canonical = 'https://vote-scope.com/es/us/house/';
 const alternates = {
   en: 'https://vote-scope.com/en/us/house/',
   fr: 'https://vote-scope.com/fr/us/chambre/',
-  es: canonical,
+  es: 'https://vote-scope.com/es/us/house/',
 };
 ---
 
 <EditorialLayout
-  title={share.title}
-  description={share.description}
+  title={j.pageTitle.es}
+  description={j.metaDescription.es}
   canonical={canonical}
   lang="es"
   currentPage={j.currentPage}
   ogImage="https://vote-scope.com/og/share/map/us-house/es.png"
   alternates={alternates}
   jsonLd={[
-    usLiveJsonLd('house', 'es'),
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'Proyección Cámara de Representantes 2026',
-      description: j.metaDescription.es ?? j.metaDescription.en,
+      name: 'Proyección de la Cámara de EE. UU. 2028',
+      description: j.metaDescription.es,
       url: canonical,
       dateModified: houseMeta.meta.run_date,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
       isAccessibleForFree: true,
-      license: 'https://vote-scope.com/es/terminos/',
       distribution: { '@type': 'DataDownload', contentUrl: 'https://vote-scope.com/web_data/us-house/latest.json', encodingFormat: 'application/json' },
     },
     {
@@ -52,22 +45,48 @@ const alternates = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/es/' },
         { '@type': 'ListItem', position: 2, name: 'EE. UU.', item: 'https://vote-scope.com/es/us/' },
-        { '@type': 'ListItem', position: 3, name: 'Cámara de Representantes', item: canonical },
+        { '@type': 'ListItem', position: 3, name: 'Proyección de la Cámara', item: canonical },
       ],
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="es"><UsMidtermsLive slot="live" chamber="house" locale="es" /><Fragment slot="markets"><ForecastCompareLinks locale="es" chamber="house" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="es" {...raceEditorial.usHouse.es} /></Fragment></ProjectionEngine>
-  <div class="container" style="max-width:1080px;margin-inline:auto;padding-inline:1.5rem;">
-    <PolymarketEmbed slug="will-the-democratic-party-control-the-house-after-the-2026-midterm-elections" title="Cámara 2026 — control del partido" />
-  </div>
-
+  <ProjectionEngine jurisdiction={j} locale="es" />
+  <MethodologyNote
+    title="Una proyección sin encuestas nuevas, por ahora"
+    body="No se ha publicado ninguna encuesta nacional sobre la Cámara desde las intermedias del 3 de noviembre de 2026. Hasta la primera, la proyección parte del resultado de 2026 en cada distrito, con la incertidumbre que suelen mostrar las encuestas en los meses posteriores a una elección."
+    bullets={[
+      "El punto de partida es el recuento del 3 de noviembre de 2026: 260 escaños demócratas y 175 republicanos. Los resultados certificados aún pueden mover algunas diferencias.",
+      "Los distritos son los de 2026. Los mapas redibujados antes de 2028 se añadirán a medida que los estados los adopten.",
+      "La proyección responde a una sola pregunta: quién controlaría la Cámara si se votara hoy. Se moverá en cuanto las encuestadoras vuelvan a publicar.",
+    ]}
+  />
   <RidingsCta
-    eyebrow="Perfil de distrito"
+    eyebrow="3 de noviembre de 2026"
+    title="Los demócratas ganan la Cámara"
+    blurb="Los resultados de las intermedias de 2026, cámara por cámara, los escaños que cambiaron de manos y nuestro último pronóstico antes de la votación."
+    href="/es/us/"
+    cta="Ver los resultados de 2026"
+  />
+  <RidingsCta
+    eyebrow="Encuestas de 2026"
+    title="Lo que decía el voto genérico"
+    blurb="Cada encuesta nacional sobre la Cámara del ciclo 2026, con nuestra última estimación antes de la votación, archivadas tal como estaban la víspera."
+    href="/es/us/house/sondeos/2026/"
+    cta="Ver las encuestas de 2026"
+  />
+  <RidingsCta
+    eyebrow="2028"
+    title="La carrera presidencial ya empezó"
+    blurb="La Cámara se elige el mismo día que el presidente. Las encuestas de las primarias de ambos partidos y el mapa del colegio electoral."
+    href="/es/us/presidencial/"
+    cta="Abrir la presidencial de 2028"
+  />
+  <RidingsCta
+    eyebrow="Ficha de distrito"
     title="Los 435 distritos"
-    blurb="Proyección, representante en funciones, candidatos 2026, líder de la primaria (cuando se sondea), impacto del redistritado 2025-2026 — para cada uno de los 435 distritos de la Cámara."
+    blurb="La proyección para 2028, el resultado de 2026 y los distritos vecinos, para cada uno de los 435 distritos de la Cámara."
     href="/es/us/house/distritos/"
-    cta="Explorar los 435 distritos"
+    cta="Ver los 435 distritos"
   />
   <NewsletterCta lang="es" placement="house" />
 </EditorialLayout>

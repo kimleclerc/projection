@@ -13,7 +13,6 @@
 import { partyMeta, subjectFr } from '../lib/riding-adapters/parties';
 import StoryList from './StoryList.astro';
 import qcResults from '../data/qc-results-2026.json';
-import houseLatest from '../../web_data/us-house/latest.json';
 import spainLatest from '../../web_data/spain/latest.json';
 import { nextByelectionDay, chance } from '../lib/canada-byelection-slate';
 
@@ -46,7 +45,6 @@ const dateFmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString
 const qcSeats = (qcResults as any).parties.filter((p: any) => p.seats > 0 || p.party === 'caq')
   .map((p: any) => `${label('quebec', p.party)} ${p.seats}`).join(' · ');
 const qcWinner = label('quebec', (qcResults as any).winner);
-const house = (houseLatest as any).parties.find((p: any) => p.party === 'us_dem');
 const es = lead(spainLatest);
 // Partielles fédérales : la prochaine journée de scrutin fixée, s'il y en a une.
 const by = nextByelectionDay(lang);
@@ -69,8 +67,9 @@ const CALENDAR = [
     href: L('/fr/canada/colombie-britannique/resultats/', '/en/canada/british-columbia/results/', '/es/canada/columbia-britanica/resultados/'),
     cta: L('Voir les résultats', 'See the results', 'Ver los resultados') },
   { id: 'us-2026', canada: false, date: '2026-11-03', place: L('États-Unis · mi-mandat', 'United States · midterms', 'Estados Unidos · elecciones intermedias'),
-    headline: L(`Chambre : ${house.seats_projected} sièges démocrates projetés`, `House: ${house.seats_projected} projected Democratic seats`, `Cámara: ${house.seats_projected} escaños demócratas proyectados`),
-    detail: L(`Chances d'une Chambre démocrate : ${Math.round(100 * house.p_majority)} %`, `Chance of a Democratic House: ${Math.round(100 * house.p_majority)}%`, `Probabilidad de una Cámara demócrata: ${Math.round(100 * house.p_majority)} %`),
+    // Résultat du 3 nov. 2026 : le desk de la Chambre sert 2028 depuis le 30 nov.
+    headline: L('Les démocrates remportent la Chambre et le Sénat', 'Democrats win the House and the Senate', 'Los demócratas ganan la Cámara y el Senado'),
+    detail: L('Chambre : 260 démocrates, 175 républicains', 'House: 260 Democrats, 175 Republicans', 'Cámara: 260 demócratas, 175 republicanos'),
     href: L('/fr/us/', '/en/us/', '/es/us/'),
     cta: L('Ouvrir la rubrique É.-U.', 'Open the U.S. section', 'Abrir la sección EE. UU.') },
   { id: 'es-2026', canada: false, date: '2026-11-29', place: L('Espagne', 'Spain', 'España'),

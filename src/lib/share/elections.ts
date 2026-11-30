@@ -27,10 +27,10 @@ export interface ShareElection {
 export const SHARE_ELECTIONS: Record<string, ShareElection> = {
   'us-house': {
     name: { fr: 'Chambre des États-Unis', en: 'U.S. House', es: 'Cámara de EE. UU.' },
-    question: { fr: 'Qui contrôlera la Chambre ?', en: 'Who will control the House?', es: '¿Quién controlará la Cámara?' },
-    when: { fr: '3 novembre 2026', en: 'November 3, 2026', es: '3 de noviembre de 2026' },
+    question: { fr: 'Qui contrôlerait la Chambre ?', en: 'Who would control the House?', es: '¿Quién controlaría la Cámara?' },
+    when: { fr: '7 novembre 2028', en: 'November 7, 2028', es: '7 de noviembre de 2028' },
     page: { fr: '/fr/us/chambre/', en: '/en/us/house/', es: '/es/us/house/' },
-    unit: 'district', fullChamber: true, baselineYear: 2024, date: '2026-11-03',
+    unit: 'district', fullChamber: true, baselineYear: 2026, date: '2028-11-07',
     simulator: { fr: '/fr/outils/simulateur-chambre-us/', en: '/en/tools/us-house-simulator/', es: '/es/herramientas/simulador-camara-us/' },
   },
   'us-senate': {

@@ -6,7 +6,8 @@
  * courses ; les identifiants y sont préfixés par chambre (`H-`, `S-`, `G-`)
  * et suivis du `riding_id` de web_data (FIPS zfillé à 5).
  */
-import houseSource from '../../web_data/us-house/latest.json';
+// Desk de 2026 archivé : la Chambre sert us_house_2028 depuis le 30 nov. 2026.
+import houseSource from './us-house-2026-eve/latest.json';
 import senateSource from '../../web_data/us-senate/latest.json';
 import governorSource from '../../web_data/us-governor/latest.json';
 import { partyMeta } from '../lib/riding-adapters/parties';

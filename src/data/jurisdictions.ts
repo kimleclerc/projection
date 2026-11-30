@@ -282,6 +282,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
 
   usHouse: {
     id: 'us-house',
+    // Entre deux élections depuis le 30 novembre 2026 : projection des
+    // élections du 7 novembre 2028 sur la base des résultats du 3 novembre
+    // 2026. La projection d'avant-vote de 2026 est archivée dans
+    // src/data/us-house-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_house_2028',
     dataPath: 'us-house',
     geoPath: 'us-house',
     heroTitle: {
@@ -290,9 +296,9 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Cámara de <em>Representantes</em>',
     },
     institution: {
-      fr: 'Composition actuelle de la Chambre',
-      en: 'Current House Composition',
-      es: 'Composición actual de la Cámara',
+      fr: 'La Chambre élue le 3 novembre 2026',
+      en: 'The House elected on November 3, 2026',
+      es: 'La Cámara elegida el 3 de noviembre de 2026',
     },
     source: {
       fr: 'Sources : Cook Political Report, Inside Elections, sondages publics',
@@ -300,21 +306,21 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Fuentes: Cook Political Report, Inside Elections, encuestas públicas',
     },
     mapSubtitle: {
-      fr: 'Projection d’avant-scrutin par district (dernier calcul, 3 novembre), à comparer aux résultats.',
-      en: 'Pre-election district forecast (final run, November 3), to compare with the results.',
-      es: 'Proyección previa por distrito (último cálculo, 3 de noviembre), para comparar con los resultados.',
+      fr: 'Projection par district à partir des résultats du 3 novembre 2026. Aucun sondage national n’a encore été publié depuis le scrutin : la projection bougera avec les premiers.',
+      en: 'District projection built on the November 3, 2026 results. No national poll has been published since the election yet: the projection will move with the first ones.',
+      es: 'Proyección por distrito a partir de los resultados del 3 de noviembre de 2026. Aún no se ha publicado ninguna encuesta nacional desde la elección: la proyección se moverá con las primeras.',
     },
     pageTitle: {
-      fr: 'Midterms 2026 : Trump gardera-t-il la Chambre? Sondages et projection — Vote-Scope',
-      en: '2026 Midterm Elections Forecast: Can Trump Keep the House? — Vote-Scope',
-      es: 'Elecciones intermedias 2026 en EE. UU.: ¿conservará Trump la Cámara? — Vote-Scope',
+      fr: 'Élections américaines 2028 : qui contrôlera la Chambre ? Projection — Vote-Scope',
+      en: '2028 House Forecast: Who Will Control the House? — Vote-Scope',
+      es: 'Elecciones de EE. UU. 2028: ¿quién controlará la Cámara? Pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Les démocrates ont remporté la Chambre aux mi-mandats de 2026. Résultats des 435 districts, et notre dernière projection d’avant-scrutin, district par district.',
-      en: 'Democrats won the House in the 2026 midterms. Results in all 435 districts, and our final pre-election forecast district by district.',
-      es: 'Los demócratas ganaron la Cámara en las intermedias de 2026. Resultados de los 435 distritos y nuestra última proyección previa a la votación, distrito por distrito.',
+      fr: 'Qui contrôlerait la Chambre des représentants si les Américains votaient aujourd’hui ? Projection des 435 districts pour le 7 novembre 2028, à partir des mi-mandats de 2026 remportés par les démocrates, et probabilités de majorité.',
+      en: 'Who would control the House if Americans voted today? All 435 districts projected for November 7, 2028, built on the 2026 midterms won by the Democrats, with majority odds.',
+      es: '¿Quién controlaría la Cámara de Representantes si se votara hoy? Proyección de los 435 distritos para el 7 de noviembre de 2028, a partir de las intermedias de 2026 ganadas por los demócratas, y probabilidades de mayoría.',
     },
-    baselineYear: 2024,
+    baselineYear: 2026,
     seatsTotal: 435,
     byelections: false,
     mapCenter: [39, -98],
@@ -323,9 +329,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep', 'us_oth'],
     slug: { en: 'house', fr: 'chambre' },
     currentPage: 'us',
-    // Scrutin tranché : pages en mode résultats, projection d'avant-vote figée
-    // (gel us_*_2026 côté moteur, 27 nov. 2026). Pas de compte à rebours.
-    electionDate: '2026-11-03',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Les Américains élisent la Chambre le 7 novembre 2028.', en: 'Americans elect the House on November 7, 2028.', es: 'Los estadounidenses eligen la Cámara el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   usSenate: {

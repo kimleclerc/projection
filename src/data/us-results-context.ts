@@ -4,7 +4,8 @@
  * (sièges non renouvelés, parti sortant de chaque course, noms et liens).
  */
 import snapshot from './us-results-snapshot.json';
-import houseSource from '../../web_data/us-house/latest.json';
+// Desk de 2026 archivé : la Chambre sert us_house_2028 depuis le 30 nov. 2026.
+import houseSource from './us-house-2026-eve/latest.json';
 import senateSource from '../../web_data/us-senate/latest.json';
 import governorSource from '../../web_data/us-governor/latest.json';
 import houseMembers from '../../web_data/us-house/members.json';

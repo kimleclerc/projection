@@ -3,46 +3,39 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import UsMidtermsLive from '../../../components/UsMidtermsLive.astro';
-import { usShareMeta, usLiveJsonLd } from '../../../data/us-live';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import PolymarketEmbed from '../../../components/PolymarketEmbed.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import houseMeta from '../../../../web_data/us-house/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
 
+// Entre deux élections depuis le 30 nov. 2026 : projection de 2028 sur la base
+// des résultats du 3 novembre 2026 (voir jurisdictions.ts).
 const j = jurisdictions.usHouse;
-// Semaine du vote : le titre et la description disent ce que la page montre et la projection chiffrée.
-const share = usShareMeta('house', 'en');
 const canonical = 'https://vote-scope.com/en/us/house/';
 const alternates = {
-  en: canonical,
+  en: 'https://vote-scope.com/en/us/house/',
   fr: 'https://vote-scope.com/fr/us/chambre/',
   es: 'https://vote-scope.com/es/us/house/',
 };
 ---
 
 <EditorialLayout
-  title={share.title}
-  description={share.description}
+  title={j.pageTitle.en}
+  description={j.metaDescription.en}
   canonical={canonical}
   lang="en"
   currentPage={j.currentPage}
   ogImage="https://vote-scope.com/og/share/map/us-house/en.png"
   alternates={alternates}
   jsonLd={[
-    usLiveJsonLd('house', 'en'),
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'U.S. House 2026 Projection',
+      name: 'U.S. House 2028 Projection',
       description: j.metaDescription.en,
       url: canonical,
       dateModified: houseMeta.meta.run_date,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
-      license: 'https://vote-scope.com/en/terms/',
       isAccessibleForFree: true,
       distribution: { '@type': 'DataDownload', contentUrl: 'https://vote-scope.com/web_data/us-house/latest.json', encodingFormat: 'application/json' },
     },
@@ -57,15 +50,41 @@ const alternates = {
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="en"><UsMidtermsLive slot="live" chamber="house" locale="en" /><Fragment slot="markets"><ForecastCompareLinks locale="en" chamber="house" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="en" {...raceEditorial.usHouse.en} /></Fragment></ProjectionEngine>
-  <div class="container" style="max-width:1080px;margin-inline:auto;padding-inline:1.5rem;">
-    <PolymarketEmbed slug="will-the-democratic-party-control-the-house-after-the-2026-midterm-elections" title="House 2026 — party control" />
-  </div>
-
+  <ProjectionEngine jurisdiction={j} locale="en" />
+  <MethodologyNote
+    title="A projection with no new polls yet"
+    body="No national House poll has been published since the November 3, 2026 midterms. Until the first one, the projection starts from each district’s 2026 result, with the uncertainty polls usually show in the months after an election."
+    bullets={[
+      "The starting point is the count of November 3, 2026: Democrats won 260 seats, Republicans 175. Certified results may still move a few margins.",
+      "Districts are those of 2026. Maps redrawn before 2028 will be added as states adopt them.",
+      "The projection answers one question: who would control the House if the election were held today. It will move as soon as pollsters publish again.",
+    ]}
+  />
+  <RidingsCta
+    eyebrow="November 3, 2026"
+    title="Democrats win the House"
+    blurb="The 2026 midterm results, chamber by chamber, the seats that changed hands, and our final forecast before the vote."
+    href="/en/us/"
+    cta="See the 2026 results"
+  />
+  <RidingsCta
+    eyebrow="2026 polls"
+    title="What the generic ballot said"
+    blurb="Every national House poll of the 2026 cycle, with our final pre-election estimate, archived as it stood on the eve of the vote."
+    href="/en/us/house/polls/2026/"
+    cta="See the 2026 polls"
+  />
+  <RidingsCta
+    eyebrow="2028"
+    title="The presidential race has begun"
+    blurb="The House is elected on the same day as the president. Primary polls in both parties and the electoral-college map."
+    href="/en/us/president/"
+    cta="Open the 2028 presidential desk"
+  />
   <RidingsCta
     eyebrow="District profile"
     title="All 435 districts"
-    blurb="Projection, sitting representative, 2026 candidates, primary race leader (where polls exist), 2025-2026 redistricting impact — for each of the 435 House districts."
+    blurb="The 2028 projection, the 2026 result and neighbouring districts, for each of the 435 House districts."
     href="/en/us/house/districts/"
     cta="Browse all 435 districts"
   />

@@ -33,7 +33,7 @@ const T = {
     proj: (p: string, l: string) => `Notre projection : ${p}. Décompte : ${l}.`,
     diff: (n: string, side: 'dem' | 'rep', x: number) => ` Soit ${n} point${x < 2 ? '' : 's'} plus ${side === 'dem' ? 'démocrate' : 'républicain'} que prévu.`,
     inLine: ' Conforme à notre projection, à un demi-point près.',
-    all: 'Toutes les courses de la soirée',
+    all: 'Toutes les courses de 2026',
   },
   en: {
     called: 'Result', counting: 'Count under way',
@@ -47,7 +47,7 @@ const T = {
     proj: (p: string, l: string) => `Our forecast: ${p}. Count: ${l}.`,
     diff: (n: string, side: 'dem' | 'rep', x: number) => ` That is ${n} point${x === 1 ? '' : 's'} more ${side === 'dem' ? 'Democratic' : 'Republican'} than forecast.`,
     inLine: ' In line with our forecast, within half a point.',
-    all: 'All of tonight’s races',
+    all: 'All the 2026 races',
   },
   es: {
     called: 'Resultado', counting: 'Escrutinio en curso',
@@ -61,7 +61,7 @@ const T = {
     proj: (p: string, l: string) => `Nuestra proyección: ${p}. Recuento: ${l}.`,
     diff: (n: string, side: 'dem' | 'rep', x: number) => ` Es decir, ${n} punto${x === 1 ? '' : 's'} más ${side === 'dem' ? 'demócrata' : 'republicano'} de lo previsto.`,
     inLine: ' En línea con nuestra proyección, con medio punto de margen.',
-    all: 'Todas las contiendas de la noche',
+    all: 'Todas las contiendas de 2026',
   },
 };
 
