@@ -5,7 +5,7 @@
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import JurisdictionNav from './JurisdictionNav.astro';
 import { partyMeta } from '../lib/riding-adapters/parties';
-import { candidatesMeta, provinceUrl, type Locale, type SpainProvince } from '../lib/spain-provinces';
+import { candidatesMeta, provinceUrl, resultsOfficial, type Locale, type SpainProvince } from '../lib/spain-provinces';
 import ShareModule from '../islands/lib/ShareModule.tsx';
 import esLatest from '../../web_data/spain/latest.json';
 
@@ -47,7 +47,7 @@ const T = {
     projTitle: 'Résultat et projection',
     th: ['Parti', 'Voix', 'Sièges gagnés', 'Vote projeté', 'Sièges projetés', 'Sièges en 2023'],
     listsTitle: 'Les listes, dans l’ordre du bulletin',
-    listsIntro: 'Les noms surlignés sont les élus, d’après les résultats provisoires du ministère de l’Intérieur.',
+    listsIntro: resultsOfficial ? 'Les noms surlignés sont les élus, d’après les résultats officiels.' : 'Les noms surlignés sont les élus, d’après les résultats provisoires du ministère de l’Intérieur.',
     subs: (n: number) => `${n} suppléant${n > 1 ? 's' : ''}`,
     elected: 'élu',
     source: `Listes proclamées par la junte électorale provinciale, publiées au Bulletin officiel de l’État le ${published}.`,
@@ -63,7 +63,7 @@ const T = {
     projTitle: 'Result and projection',
     th: ['Party', 'Vote', 'Seats won', 'Projected vote', 'Projected seats', 'Seats in 2023'],
     listsTitle: 'The lists, in ballot order',
-    listsIntro: 'Highlighted names were elected, according to the Interior Ministry’s provisional results.',
+    listsIntro: resultsOfficial ? 'Highlighted names were elected, according to the official results.' : 'Highlighted names were elected, according to the Interior Ministry’s provisional results.',
     subs: (n: number) => `${n} substitute${n > 1 ? 's' : ''}`,
     elected: 'elected',
     source: `Lists proclaimed by the provincial electoral board, published in Spain's Official State Gazette on ${published}.`,
@@ -79,7 +79,7 @@ const T = {
     projTitle: 'Resultado y proyección',
     th: ['Partido', 'Voto', 'Escaños obtenidos', 'Voto proyectado', 'Escaños proyectados', 'Escaños en 2023'],
     listsTitle: 'Las candidaturas, en el orden de la papeleta',
-    listsIntro: 'Los nombres resaltados son los diputados electos, según los resultados provisionales del Ministerio del Interior.',
+    listsIntro: resultsOfficial ? 'Los nombres resaltados son los diputados electos, según los resultados oficiales.' : 'Los nombres resaltados son los diputados electos, según los resultados provisionales del Ministerio del Interior.',
     subs: (n: number) => `${n} suplente${n > 1 ? 's' : ''}`,
     elected: 'electo',
     source: `Candidaturas proclamadas por la junta electoral provincial, publicadas en el Boletín Oficial del Estado el ${published}.`,

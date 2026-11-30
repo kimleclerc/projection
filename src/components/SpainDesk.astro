@@ -41,6 +41,9 @@ const football = data.track_record.football_2026;
 // viendra plus tard, comme pour les autres desks.
 const R = results as any;
 const RN = R.national as Record<string, any>;
+// « provisional » (Intérieur, nuit du vote) puis « official » (proclamation de la
+// Junta Electoral Central au BOE) : seul results_2026.json change, le texte suit.
+const OFFICIAL = R.source.status === 'official';
 const rs = (k: string) => RN[k]?.seats ?? 0;
 const sameSplit = (a: Record<string, number>, b: Record<string, number>) => {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -199,7 +202,7 @@ const labsHref = `/${locale}/labs/${locale === 'es' ? 'como-funciona' : locale =
 // ── Comparaison avec les autres projections (lignes vérifiées seulement) ──
 const others = (data.comparisons ?? []) as any[];
 const cmpRows = [
-  { name: { es: 'Resultado (Interior, provisional)', fr: 'Résultat (Intérieur, provisoire)', en: 'Result (Interior Ministry, provisional)' }[locale], href: (results as any).source.url, date: (results as any).election_day, pp: (results as any).national.pp.seats, psoe: (results as any).national.psoe.seats, vox: (results as any).national.vox.seats, pp_vox: (results as any).blocs.pp_vox, p: null, own: true },
+  { name: ((results as any).source.status === 'official' ? { es: 'Resultado oficial', fr: 'Résultat officiel', en: 'Official result' } : { es: 'Resultado (Interior, provisional)', fr: 'Résultat (Intérieur, provisoire)', en: 'Result (Interior Ministry, provisional)' })[locale], href: (results as any).source.url, date: (results as any).election_day, pp: (results as any).national.pp.seats, psoe: (results as any).national.psoe.seats, vox: (results as any).national.vox.seats, pp_vox: (results as any).blocs.pp_vox, p: null, own: true },
   { name: `Vote-Scope · ${CURRENT_RELEASE.name}`, href: null, date: meta.run_date, pp: nat.pp.seats_median, psoe: nat.psoe.seats_median, vox: nat.vox.seats_median, pp_vox: blocs.pp_vox.median, p: blocs.pp_vox.p_majority, own: true },
   { name: locale === 'fr' ? 'Orbite (bêta)' : locale === 'es' ? 'Órbita (beta)' : 'Orbit (beta)', href: labsHref, date: meta.run_date, pp: orbit.national.pp.seats_median, psoe: orbit.national.psoe.seats_median, vox: orbit.national.vox.seats_median, pp_vox: orbit.blocs.pp_vox.median, p: orbit.blocs.pp_vox.p_majority, own: true },
   ...others.map((o) => ({ name: o.name, href: o.url, date: o.date, pp: o.pp, psoe: o.psoe, vox: o.vox, pp_vox: o.pp_vox, p: o.p_majority, own: false })),
@@ -533,7 +536,7 @@ const POST = {
     whenLabel: '¿Quién ganó las elecciones?',
     whenAnswer: `El PP, el domingo 29 de noviembre de 2026: ${pp} escaños (UPN-PP incluido) y el ${dec(RN.pp.pct)} % de los votos. Con Vox (${vx_}), suma ${R.blocs.pp_vox} escaños, por encima de la mayoría absoluta de 176. La participación fue del ${dec(R.turnout, 2)} %.`,
     headline: `Nuestra proyección final daba al PP ${nat.pp.seats_median} escaños: obtuvo ${pp}. PP y Vox: ${blocs.pp_vox.median} proyectados, ${R.blocs.pp_vox} en las urnas.`,
-    updated: `Resultados provisionales del Ministerio del Interior, ${dec(R.source.counted_pct, 2)} % escrutado · los oficiales llegan con el escrutinio general`,
+    updated: OFFICIAL ? 'Resultados oficiales, tras el escrutinio general' : `Resultados provisionales del Ministerio del Interior, ${dec(R.source.counted_pct, 2)} % escrutado · los oficiales llegan con el escrutinio general`,
     cmpTitle: `Frente al resultado: PP y Vox suman ${R.blocs.pp_vox}, por encima de 176, como anticipaban todas las proyecciones.`,
     provTitle: 'Provincia por provincia: proyección y resultado',
     provBody: `Nuestro reparto más probable coincidió exactamente con el resultado en ${exactProv} de las 52 circunscripciones. Estas eran las provincias donde el último escaño estaba en juego.`,
@@ -554,7 +557,7 @@ const POST = {
     whenLabel: 'Qui a gagné les élections ?',
     whenAnswer: `Le PP, le dimanche 29 novembre 2026 : ${pp} sièges (UPN-PP compris) et ${dec(RN.pp.pct)} % des voix. Avec Vox (${vx_}), il totalise ${R.blocs.pp_vox} sièges, au-dessus de la majorité absolue de 176. La participation a été de ${dec(R.turnout, 2)} %.`,
     headline: `Notre projection finale donnait ${nat.pp.seats_median} sièges au PP : il en a obtenu ${pp}. PP et Vox : ${blocs.pp_vox.median} projetés, ${R.blocs.pp_vox} dans les urnes.`,
-    updated: `Résultats provisoires du ministère de l'Intérieur, ${dec(R.source.counted_pct, 2)} % dépouillé · les résultats officiels suivront le recensement général`,
+    updated: OFFICIAL ? 'Résultats officiels, après le recensement général' : `Résultats provisoires du ministère de l'Intérieur, ${dec(R.source.counted_pct, 2)} % dépouillé · les résultats officiels suivront le recensement général`,
     cmpTitle: `Face au résultat : PP et Vox totalisent ${R.blocs.pp_vox} sièges, au-dessus de 176, comme toutes les projections l'annonçaient.`,
     provTitle: 'Province par province : projection et résultat',
     provBody: `Notre répartition la plus probable correspondait exactement au résultat dans ${exactProv} des 52 circonscriptions. Voici les provinces où le dernier siège se jouait.`,
@@ -575,7 +578,7 @@ const POST = {
     whenLabel: 'Who won the Spanish election?',
     whenAnswer: `The PP, on Sunday, November 29, 2026: ${pp} seats (UPN-PP included) and ${dec(RN.pp.pct)}% of the vote. With Vox (${vx_}), it holds ${R.blocs.pp_vox} seats, above the 176 needed for a majority. Turnout was ${dec(R.turnout, 2)}%.`,
     headline: `Our final forecast gave the PP ${nat.pp.seats_median} seats: it won ${pp}. PP and Vox: ${blocs.pp_vox.median} projected, ${R.blocs.pp_vox} at the ballot box.`,
-    updated: `Provisional results from the Interior Ministry, ${dec(R.source.counted_pct, 2)}% counted · official results follow the general count`,
+    updated: OFFICIAL ? 'Official results, after the general count' : `Provisional results from the Interior Ministry, ${dec(R.source.counted_pct, 2)}% counted · official results follow the general count`,
     cmpTitle: `Against the result: PP and Vox hold ${R.blocs.pp_vox} seats, above 176, as every forecast expected.`,
     provTitle: 'Province by province: forecast and result',
     provBody: `Our most likely split matched the result exactly in ${exactProv} of the 52 constituencies. These were the provinces where the last seat was in play.`,

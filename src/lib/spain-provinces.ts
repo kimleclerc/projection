@@ -29,6 +29,9 @@ export interface SpainProvince {
   result: { turnout: number; seats: Record<string, number>; parties: Record<string, { votes: number; pct: number; seats: number }> };
 }
 
+/** « provisional » ou « official » : le texte des pages province suit ce statut. */
+export const resultsOfficial = (results as any).source.status === 'official';
+
 export const SEG: Record<Locale, string> = { en: 'provinces', fr: 'provinces', es: 'provincias' };
 
 export const provinceUrl = (lang: Locale, slug?: string) =>

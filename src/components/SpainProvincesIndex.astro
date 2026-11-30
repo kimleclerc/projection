@@ -3,7 +3,7 @@
 import EditorialLayout from '../layouts/EditorialLayout.astro';
 import JurisdictionNav from './JurisdictionNav.astro';
 import { partyMeta } from '../lib/riding-adapters/parties';
-import { candidatesMeta, getSpainProvinces, provinceUrl, type Locale } from '../lib/spain-provinces';
+import { candidatesMeta, getSpainProvinces, provinceUrl, resultsOfficial, type Locale } from '../lib/spain-provinces';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
@@ -21,7 +21,7 @@ const T = {
     description: `Résultats des élections générales espagnoles du 29 novembre 2026 dans les 52 circonscriptions : sièges gagnés par parti, élus et notre projection, province par province.`,
     eyebrow: 'Espagne · élections générales du 29 novembre 2026',
     h1: 'Résultats au Congrès, province par province',
-    lede: `Les sièges gagnés dans chacune des 52 circonscriptions, d'après les résultats provisoires du ministère de l'Intérieur, à côté de notre projection médiane. ${nf(candidatesMeta.n_lists)} listes étaient en lice.`,
+    lede: `Les sièges gagnés dans chacune des 52 circonscriptions, ${resultsOfficial ? "d'après les résultats officiels" : "d'après les résultats provisoires du ministère de l'Intérieur"}, à côté de notre projection médiane. ${nf(candidatesMeta.n_lists)} listes étaient en lice.`,
     th: ['Province', 'Sièges', 'Listes', 'Résultat', 'Projection médiane'],
   },
   en: {
@@ -29,7 +29,7 @@ const T = {
     description: `Results of Spain's 29 November 2026 general election in all 52 constituencies: seats won by party, who was elected and our projection, province by province.`,
     eyebrow: 'Spain · general election, 29 November 2026',
     h1: 'Congress results, province by province',
-    lede: `Seats won in each of the 52 constituencies, from the Interior Ministry's provisional results, next to our median projection. ${nf(candidatesMeta.n_lists)} lists were on the ballot.`,
+    lede: `Seats won in each of the 52 constituencies, ${resultsOfficial ? 'from the official results' : "from the Interior Ministry's provisional results"}, next to our median projection. ${nf(candidatesMeta.n_lists)} lists were on the ballot.`,
     th: ['Province', 'Seats', 'Lists', 'Result', 'Median projection'],
   },
   es: {
@@ -37,7 +37,7 @@ const T = {
     description: `Resultados de las elecciones generales del 29 de noviembre de 2026 en las 52 circunscripciones: escaños por partido, diputados electos y nuestra proyección, provincia por provincia.`,
     eyebrow: 'España · elecciones generales del 29 de noviembre de 2026',
     h1: 'Resultados al Congreso, provincia por provincia',
-    lede: `Los escaños obtenidos en cada una de las 52 circunscripciones, según los resultados provisionales del Ministerio del Interior, junto a nuestra proyección mediana. Se presentaron ${nf(candidatesMeta.n_lists)} candidaturas.`,
+    lede: `Los escaños obtenidos en cada una de las 52 circunscripciones, ${resultsOfficial ? 'según los resultados oficiales' : 'según los resultados provisionales del Ministerio del Interior'}, junto a nuestra proyección mediana. Se presentaron ${nf(candidatesMeta.n_lists)} candidaturas.`,
     th: ['Provincia', 'Escaños', 'Candidaturas', 'Resultado', 'Proyección mediana'],
   },
 }[locale];
