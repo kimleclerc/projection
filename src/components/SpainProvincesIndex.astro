@@ -12,32 +12,33 @@ const label = (k: string) => partyMeta('spain', k).label_en;
 const color = (k: string) => partyMeta('spain', k).color;
 const seatsOf = (proj: Record<string, any>) =>
   Object.entries(proj).filter(([, v]) => v.seats_median > 0).sort((a, b) => b[1].seats_median - a[1].seats_median);
+const won = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]);
 const nf = (n: number) => n.toLocaleString(locale === 'en' ? 'en-GB' : locale === 'fr' ? 'fr-FR' : 'es-ES');
 
 const T = {
   fr: {
-    title: 'Élections en Espagne : candidats au Congrès par province — Vote-Scope',
-    description: `Les ${candidatesMeta.n_lists} listes proclamées dans les 52 circonscriptions pour les élections générales espagnoles du 29 novembre 2026, avec notre projection des sièges province par province.`,
+    title: 'Élections en Espagne : résultats par province — Vote-Scope',
+    description: `Résultats des élections générales espagnoles du 29 novembre 2026 dans les 52 circonscriptions : sièges gagnés par parti, élus et notre projection, province par province.`,
     eyebrow: 'Espagne · élections générales du 29 novembre 2026',
-    h1: 'Candidats au Congrès, province par province',
-    lede: `${nf(candidatesMeta.n_lists)} listes et ${nf(candidatesMeta.n_candidates)} candidats, titulaires et suppléants, dans les 52 circonscriptions. Pour chacune : ses sièges, ses listes et notre projection.`,
-    th: ['Province', 'Sièges', 'Listes', 'Projection médiane'],
+    h1: 'Résultats au Congrès, province par province',
+    lede: `Les sièges gagnés dans chacune des 52 circonscriptions, d'après les résultats provisoires du ministère de l'Intérieur, à côté de notre projection médiane. ${nf(candidatesMeta.n_lists)} listes étaient en lice.`,
+    th: ['Province', 'Sièges', 'Listes', 'Résultat', 'Projection médiane'],
   },
   en: {
-    title: 'Spain election: Congress candidates by province — Vote-Scope',
-    description: `The ${candidatesMeta.n_lists} lists proclaimed in Spain's 52 constituencies for the 29 November 2026 general election, with our seat projection for each province.`,
+    title: 'Spain election results by province — Vote-Scope',
+    description: `Results of Spain's 29 November 2026 general election in all 52 constituencies: seats won by party, who was elected and our projection, province by province.`,
     eyebrow: 'Spain · general election, 29 November 2026',
-    h1: 'Congress candidates, province by province',
-    lede: `${nf(candidatesMeta.n_lists)} lists and ${nf(candidatesMeta.n_candidates)} candidates, including substitutes, in the 52 constituencies. For each: its seats, its lists and our projection.`,
-    th: ['Province', 'Seats', 'Lists', 'Median projection'],
+    h1: 'Congress results, province by province',
+    lede: `Seats won in each of the 52 constituencies, from the Interior Ministry's provisional results, next to our median projection. ${nf(candidatesMeta.n_lists)} lists were on the ballot.`,
+    th: ['Province', 'Seats', 'Lists', 'Result', 'Median projection'],
   },
   es: {
-    title: 'Elecciones generales: candidatos al Congreso por provincia — Vote-Scope',
-    description: `Las ${candidatesMeta.n_lists} candidaturas proclamadas en las 52 circunscripciones para las elecciones generales del 29 de noviembre de 2026, con nuestra proyección de escaños provincia por provincia.`,
+    title: 'Resultados de las elecciones generales por provincia — Vote-Scope',
+    description: `Resultados de las elecciones generales del 29 de noviembre de 2026 en las 52 circunscripciones: escaños por partido, diputados electos y nuestra proyección, provincia por provincia.`,
     eyebrow: 'España · elecciones generales del 29 de noviembre de 2026',
-    h1: 'Candidatos al Congreso, provincia por provincia',
-    lede: `${nf(candidatesMeta.n_lists)} candidaturas y ${nf(candidatesMeta.n_candidates)} candidatos, titulares y suplentes, en las 52 circunscripciones. En cada una: sus escaños, sus candidaturas y nuestra proyección.`,
-    th: ['Provincia', 'Escaños', 'Candidaturas', 'Proyección mediana'],
+    h1: 'Resultados al Congreso, provincia por provincia',
+    lede: `Los escaños obtenidos en cada una de las 52 circunscripciones, según los resultados provisionales del Ministerio del Interior, junto a nuestra proyección mediana. Se presentaron ${nf(candidatesMeta.n_lists)} candidaturas.`,
+    th: ['Provincia', 'Escaños', 'Candidaturas', 'Resultado', 'Proyección mediana'],
   },
 }[locale];
 
@@ -69,13 +70,18 @@ const alternates = {
                 <td>
                   <a href={provinceUrl(locale, p.slug)}>{p.name}</a>
                   <span class="proj-inline">
-                    {seatsOf(p.projection).map(([k, v]) => (
-                      <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} {v.seats_median}</span>
+                    {won(p.result.seats).map(([k, n]) => (
+                      <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} {n}</span>
                     ))}
                   </span>
                 </td>
                 <td class="num">{p.seats}</td>
                 <td class="num">{p.lists.length}</td>
+                <td class="proj-col">
+                  {won(p.result.seats).map(([k, n]) => (
+                    <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} <strong>{n}</strong></span>
+                  ))}
+                </td>
                 <td class="proj-col">
                   {seatsOf(p.projection).map(([k, v]) => (
                     <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} {v.seats_median}</span>

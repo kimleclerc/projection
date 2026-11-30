@@ -14,6 +14,8 @@ import { partyMeta } from '../lib/riding-adapters/parties';
 import { CURRENT_RELEASE } from '../data/modelVersion';
 import es from '../../web_data/spain/latest.json';
 import pollIndex from '../../web_data/spain/polls/index.json';
+import results from '../../web_data/spain/results_2026.json';
+import resolvedCalls from '../../web_data/resolved-calls.json';
 import ShareModule from '../islands/lib/ShareModule.tsx';
 import QuantumDrawCard from './QuantumDrawCard.astro';
 
@@ -31,6 +33,33 @@ const provinces = data.provinces as Record<string, any>;
 const united = data.scenarios.united_left;
 const clacton = data.track_record.clacton_2026;
 const football = data.track_record.football_2026;
+
+// ── Mode post-électoral (depuis le 30/11/2026) ───────────────────────
+// La projection de veille reste figée dans latest.json ; les résultats
+// provisionnels de l'Intérieur (99,99 %) passent en tête et chaque tableau
+// montre la projection à côté du résultat. Le passage au cycle suivant
+// viendra plus tard, comme pour les autres desks.
+const R = results as any;
+const RN = R.national as Record<string, any>;
+const rs = (k: string) => RN[k]?.seats ?? 0;
+const sameSplit = (a: Record<string, number>, b: Record<string, number>) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+};
+const exactProv = Object.entries(provinces).filter(([c, p]) => sameSplit(p.modal, R.provinces[c].seats)).length;
+const inRange = Object.keys(nat).filter((k) => nat[k].seats_p10 <= rs(k) && rs(k) <= nat[k].seats_p90).length;
+const totalErr = Object.keys(nat).reduce((a, k) => a + Math.abs(nat[k].seats_median - rs(k)), 0);
+const winnerCall = (resolvedCalls as any).calls.find((c: any) => c.id === 'spain-2026-winner');
+const RES_ORDER = Object.keys(RN).filter((k) => nat[k] || RN[k].seats > 0);
+const trackHref = `/${locale}/track-record/`;
+// Calculé ici : un « <= » dans le gabarit est lu comme une balise par Astro.
+const resRows = RES_ORDER.filter((k) => nat[k]).map((k) => ({
+  k,
+  d: rs(k) - nat[k].seats_median,
+  ok: nat[k].seats_p10 <= rs(k) && rs(k) <= nat[k].seats_p90,
+}));
+const blocDiff = R.blocs.pp_vox - blocs.pp_vox.median;
+const resSplit = (code: string) => Object.entries(R.provinces[code].seats as Record<string, number>);
 
 // Palette commune du site (src/lib/riding-adapters/parties.ts, clé « spain »).
 const name = (k: string) => partyMeta('spain', k).label_en;
@@ -170,6 +199,7 @@ const labsHref = `/${locale}/labs/${locale === 'es' ? 'como-funciona' : locale =
 // ── Comparaison avec les autres projections (lignes vérifiées seulement) ──
 const others = (data.comparisons ?? []) as any[];
 const cmpRows = [
+  { name: { es: 'Resultado (Interior, provisional)', fr: 'Résultat (Intérieur, provisoire)', en: 'Result (Interior Ministry, provisional)' }[locale], href: (results as any).source.url, date: (results as any).election_day, pp: (results as any).national.pp.seats, psoe: (results as any).national.psoe.seats, vox: (results as any).national.vox.seats, pp_vox: (results as any).blocs.pp_vox, p: null, own: true },
   { name: `Vote-Scope · ${CURRENT_RELEASE.name}`, href: null, date: meta.run_date, pp: nat.pp.seats_median, psoe: nat.psoe.seats_median, vox: nat.vox.seats_median, pp_vox: blocs.pp_vox.median, p: blocs.pp_vox.p_majority, own: true },
   { name: locale === 'fr' ? 'Orbite (bêta)' : locale === 'es' ? 'Órbita (beta)' : 'Orbit (beta)', href: labsHref, date: meta.run_date, pp: orbit.national.pp.seats_median, psoe: orbit.national.psoe.seats_median, vox: orbit.national.vox.seats_median, pp_vox: orbit.blocs.pp_vox.median, p: orbit.blocs.pp_vox.p_majority, own: true },
   ...others.map((o) => ({ name: o.name, href: o.url, date: o.date, pp: o.pp, psoe: o.psoe, vox: o.vox, pp_vox: o.pp_vox, p: o.p_majority, own: false })),
@@ -493,17 +523,83 @@ const frFix = (x: any): any =>
       : x && typeof x === 'object' && typeof x !== 'function'
         ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, frFix(v)]))
         : x;
-const t = locale === 'fr' ? frFix(copy) : copy;
+const pp = rs('pp'), ps = rs('psoe'), vx_ = rs('vox');
+const POST = {
+  es: {
+    title: `Resultados elecciones generales 2026: PP ${pp}, PSOE ${ps}, Vox ${vx_} escaños — Vote-Scope`,
+    description: `Resultados de las elecciones generales del 29 de noviembre en España, provincia por provincia: PP ${pp}, PSOE ${ps}, Vox ${vx_}. PP y Vox suman ${R.blocs.pp_vox} escaños. Nuestra proyección, frente al resultado.`,
+    eyebrow: 'Mesa España · Resultados del 29 de noviembre',
+    h1: 'Resultados de las elecciones generales 2026 en España',
+    whenLabel: '¿Quién ganó las elecciones?',
+    whenAnswer: `El PP, el domingo 29 de noviembre de 2026: ${pp} escaños (UPN-PP incluido) y el ${dec(RN.pp.pct)} % de los votos. Con Vox (${vx_}), suma ${R.blocs.pp_vox} escaños, por encima de la mayoría absoluta de 176. La participación fue del ${dec(R.turnout, 2)} %.`,
+    headline: `Nuestra proyección final daba al PP ${nat.pp.seats_median} escaños: obtuvo ${pp}. PP y Vox: ${blocs.pp_vox.median} proyectados, ${R.blocs.pp_vox} en las urnas.`,
+    updated: `Resultados provisionales del Ministerio del Interior, ${dec(R.source.counted_pct, 2)} % escrutado · los oficiales llegan con el escrutinio general`,
+    cmpTitle: `Frente al resultado: PP y Vox suman ${R.blocs.pp_vox}, por encima de 176, como anticipaban todas las proyecciones.`,
+    provTitle: 'Provincia por provincia: proyección y resultado',
+    provBody: `Nuestro reparto más probable coincidió exactamente con el resultado en ${exactProv} de las 52 circunscripciones. Estas eran las provincias donde el último escaño estaba en juego.`,
+    provResult: 'Resultado',
+    resCol: 'Resultado',
+    resKicker: 'Nuestra proyección frente al resultado',
+    resTitle: `${inRange} de ${Object.keys(nat).length} partidos dentro de nuestro rango probable; ${totalErr} escaños de diferencia en total.`,
+    resBody: winnerCall?.model_snapshot?.context?.es ?? '',
+    resProj: 'Proyección (rango)', resReal: 'Resultado', resDiff: 'Diferencia', resVote: 'Voto',
+    resBloc: 'PP + Vox', resTrack: 'Ver todo nuestro historial de pronósticos',
+    pollsResult: 'Resultado del 29 de noviembre',
+  },
+  fr: {
+    title: `Résultats des élections en Espagne 2026 : PP ${pp}, PSOE ${ps}, Vox ${vx_} sièges — Vote-Scope`,
+    description: `Résultats des élections générales espagnoles du 29 novembre, province par province : PP ${pp}, PSOE ${ps}, Vox ${vx_}. PP et Vox totalisent ${R.blocs.pp_vox} sièges. Notre projection, face au résultat.`,
+    eyebrow: 'Espagne · Résultats du 29 novembre',
+    h1: 'Résultats des élections générales 2026 en Espagne',
+    whenLabel: 'Qui a gagné les élections ?',
+    whenAnswer: `Le PP, le dimanche 29 novembre 2026 : ${pp} sièges (UPN-PP compris) et ${dec(RN.pp.pct)} % des voix. Avec Vox (${vx_}), il totalise ${R.blocs.pp_vox} sièges, au-dessus de la majorité absolue de 176. La participation a été de ${dec(R.turnout, 2)} %.`,
+    headline: `Notre projection finale donnait ${nat.pp.seats_median} sièges au PP : il en a obtenu ${pp}. PP et Vox : ${blocs.pp_vox.median} projetés, ${R.blocs.pp_vox} dans les urnes.`,
+    updated: `Résultats provisoires du ministère de l'Intérieur, ${dec(R.source.counted_pct, 2)} % dépouillé · les résultats officiels suivront le recensement général`,
+    cmpTitle: `Face au résultat : PP et Vox totalisent ${R.blocs.pp_vox} sièges, au-dessus de 176, comme toutes les projections l'annonçaient.`,
+    provTitle: 'Province par province : projection et résultat',
+    provBody: `Notre répartition la plus probable correspondait exactement au résultat dans ${exactProv} des 52 circonscriptions. Voici les provinces où le dernier siège se jouait.`,
+    provResult: 'Résultat',
+    resCol: 'Résultat',
+    resKicker: 'Notre projection face au résultat',
+    resTitle: `${inRange} partis sur ${Object.keys(nat).length} dans notre fourchette probable ; ${totalErr} sièges d'écart au total.`,
+    resBody: winnerCall?.model_snapshot?.context?.fr ?? '',
+    resProj: 'Projection (fourchette)', resReal: 'Résultat', resDiff: 'Écart', resVote: 'Voix',
+    resBloc: 'PP + Vox', resTrack: 'Voir tout notre palmarès',
+    pollsResult: 'Résultat du 29 novembre',
+  },
+  en: {
+    title: `Spain Election 2026 Results: PP ${pp}, PSOE ${ps}, Vox ${vx_} seats — Vote-Scope`,
+    description: `Results of Spain's November 29 general election, province by province: PP ${pp}, PSOE ${ps}, Vox ${vx_}. PP and Vox hold ${R.blocs.pp_vox} seats. Our forecast, against the result.`,
+    eyebrow: 'Spain Desk · November 29 results',
+    h1: 'Spain general election 2026: results',
+    whenLabel: 'Who won the Spanish election?',
+    whenAnswer: `The PP, on Sunday, November 29, 2026: ${pp} seats (UPN-PP included) and ${dec(RN.pp.pct)}% of the vote. With Vox (${vx_}), it holds ${R.blocs.pp_vox} seats, above the 176 needed for a majority. Turnout was ${dec(R.turnout, 2)}%.`,
+    headline: `Our final forecast gave the PP ${nat.pp.seats_median} seats: it won ${pp}. PP and Vox: ${blocs.pp_vox.median} projected, ${R.blocs.pp_vox} at the ballot box.`,
+    updated: `Provisional results from the Interior Ministry, ${dec(R.source.counted_pct, 2)}% counted · official results follow the general count`,
+    cmpTitle: `Against the result: PP and Vox hold ${R.blocs.pp_vox} seats, above 176, as every forecast expected.`,
+    provTitle: 'Province by province: forecast and result',
+    provBody: `Our most likely split matched the result exactly in ${exactProv} of the 52 constituencies. These were the provinces where the last seat was in play.`,
+    provResult: 'Result',
+    resCol: 'Result',
+    resKicker: 'Our forecast against the result',
+    resTitle: `${inRange} of ${Object.keys(nat).length} parties inside our likely range; ${totalErr} seats off in all.`,
+    resBody: winnerCall?.model_snapshot?.context?.en ?? '',
+    resProj: 'Forecast (range)', resReal: 'Result', resDiff: 'Difference', resVote: 'Vote',
+    resBloc: 'PP + Vox', resTrack: 'See our full track record',
+    pollsResult: 'November 29 result',
+  },
+}[locale];
+const t = { ...(locale === 'fr' ? frFix(copy) : copy), ...POST };
 
 const L = {
   es: {
-    kicker: 'Encuestas electorales',
-    title: `Últimas encuestas de las elecciones generales: PP ${dec(avg.pp)} %, PSOE ${dec(avg.psoe)} %, Vox ${dec(avg.vox)} %`,
-    lede: `Nuestro promedio de ${meta.n_polls_window} encuestas recientes, corregido por el sesgo de cada empresa. Debajo, las diez últimas encuestas publicadas, con su fecha de campo.`,
+    kicker: 'Las encuestas, frente a las urnas',
+    title: `Las últimas encuestas daban al PP el ${dec(avg.pp)} %: obtuvo el ${dec(RN.pp.pct)} %`,
+    lede: `Nuestro promedio final de ${meta.n_polls_window} encuestas, corregido por el sesgo de cada empresa, y las diez últimas encuestas publicadas antes de la votación, frente al resultado.`,
     firm: 'Empresa', date: 'Trabajo de campo', n: 'Muestra', all: 'Ver todas las encuestas electorales',
     avgRow: 'Promedio Vote-Scope',
-    faqQ: '¿Qué dicen las últimas encuestas electorales?',
-    faqA: `El PP lidera con un ${dec(avg.pp)} % de media, seguido del PSOE (${dec(avg.psoe)} %) y Vox (${dec(avg.vox)} %). Con esos números, PP y Vox suman ${blocs.pp_vox.median} escaños, por encima de la mayoría absoluta de 176, en ${pctW(blocs.pp_vox.p_majority)} de cada 100 simulaciones.`,
+    faqQ: '¿Quién ganó las elecciones generales de 2026 en España?',
+    faqA: `El PP ganó con ${rs('pp')} escaños y el ${dec(RN.pp.pct)} % de los votos, por delante del PSOE (${rs('psoe')}, ${dec(RN.psoe.pct)} %) y Vox (${rs('vox')}, ${dec(RN.vox.pct)} %). PP y Vox suman ${R.blocs.pp_vox} escaños, por encima de la mayoría absoluta de 176.`,
     phase: {
       pre: '',
       campaign: `La campaña está en marcha hasta el 27 de noviembre. Desde el 24 de noviembre la ley prohíbe publicar encuestas en España.`,
@@ -513,13 +609,13 @@ const L = {
     next: 'Próxima etapa',
   },
   fr: {
-    kicker: 'Sondages',
-    title: `Derniers sondages des élections en Espagne : PP ${dec(avg.pp)} %, PSOE ${dec(avg.psoe)} %, Vox ${dec(avg.vox)} %`,
-    lede: `Notre moyenne de ${meta.n_polls_window} sondages récents, corrigée du biais de chaque institut. En dessous, les dix derniers sondages publiés, avec leur date de terrain.`,
+    kicker: 'Les sondages face aux urnes',
+    title: `Les derniers sondages donnaient ${dec(avg.pp)} % au PP : il a obtenu ${dec(RN.pp.pct)} %`,
+    lede: `Notre moyenne finale de ${meta.n_polls_window} sondages, corrigée du biais de chaque institut, et les dix derniers sondages publiés avant le vote, face au résultat.`,
     firm: 'Institut', date: 'Terrain', n: 'Échantillon', all: 'Voir tous les sondages espagnols',
     avgRow: 'Moyenne Vote-Scope',
-    faqQ: 'Que disent les derniers sondages en Espagne ?',
-    faqA: `Le PP est en tête avec ${dec(avg.pp)} % en moyenne, devant le PSOE (${dec(avg.psoe)} %) et Vox (${dec(avg.vox)} %). Avec ces chiffres, PP et Vox totalisent ${blocs.pp_vox.median} sièges, au-dessus de la majorité absolue de 176, dans ${pctW(blocs.pp_vox.p_majority)} simulations sur 100.`,
+    faqQ: 'Qui a gagné les élections générales de 2026 en Espagne ?',
+    faqA: `Le PP a gagné avec ${rs('pp')} sièges et ${dec(RN.pp.pct)} % des voix, devant le PSOE (${rs('psoe')}, ${dec(RN.psoe.pct)} %) et Vox (${rs('vox')}, ${dec(RN.vox.pct)} %). PP et Vox totalisent ${R.blocs.pp_vox} sièges, au-dessus de la majorité absolue de 176.`,
     phase: {
       pre: '',
       campaign: 'La campagne officielle est en cours jusqu’au 27 novembre. À partir du 24 novembre, la loi interdit de publier des sondages en Espagne.',
@@ -529,13 +625,13 @@ const L = {
     next: 'Prochaine étape',
   },
   en: {
-    kicker: 'Polls',
-    title: `Latest Spain election polls: PP ${dec(avg.pp)}%, PSOE ${dec(avg.psoe)}%, Vox ${dec(avg.vox)}%`,
-    lede: `Our average of ${meta.n_polls_window} recent polls, corrected for each pollster's lean. Below, the ten most recent published polls, with their fieldwork dates.`,
+    kicker: 'The polls against the ballot box',
+    title: `The final polls had the PP on ${dec(avg.pp)}%: it won ${dec(RN.pp.pct)}%`,
+    lede: `Our final average of ${meta.n_polls_window} polls, corrected for each pollster's lean, and the last ten polls published before the vote, against the result.`,
     firm: 'Pollster', date: 'Fieldwork', n: 'Sample', all: 'See every Spanish poll',
     avgRow: 'Vote-Scope average',
-    faqQ: 'What do the latest Spanish election polls say?',
-    faqA: `The PP leads on ${dec(avg.pp)}% on average, ahead of the PSOE (${dec(avg.psoe)}%) and Vox (${dec(avg.vox)}%). On those numbers, PP and Vox reach ${blocs.pp_vox.median} seats, above the 176 needed for a majority, in ${pctW(blocs.pp_vox.p_majority)} of 100 simulations.`,
+    faqQ: 'Who won the 2026 Spanish general election?',
+    faqA: `The PP won with ${rs('pp')} seats and ${dec(RN.pp.pct)}% of the vote, ahead of the PSOE (${rs('psoe')}, ${dec(RN.psoe.pct)}%) and Vox (${rs('vox')}, ${dec(RN.vox.pct)}%). PP and Vox hold ${R.blocs.pp_vox} seats, above the 176 needed for a majority.`,
     phase: {
       pre: '',
       campaign: 'The official campaign runs until November 27. From November 24, the law bars publishing polls in Spain.',
@@ -615,23 +711,58 @@ const jsonLd = [
           <p>{t.whenAnswer} <a href="#fechas">{t.whenLink}</a></p>
         </div>
 
-        {inBlackout ? <p class="es-blackout">{blackoutNote}</p> : phaseNote && <p class="es-blackout">{phaseNote}{nextStep && nextStep.date !== '2026-11-29' && <> {lt.next}{locale === 'fr' ? ' : ' : ': '}{capFirst(longDate(nextStep.date))} — {nextStep.step[locale]}.</>}</p>}
         <p class="es-headline">{t.headline}</p>
 
         <ResultsTable
           lang={locale}
-          rows={withSeats.map((k) => ({ label: name(k), color: color(k), seats: nat[k].seats_median, low: nat[k].seats_p10, high: nat[k].seats_p90, chance: nat[k].vote_mean / 100 }))}
+          rows={[...BAR_ORDER.filter((k) => rs(k) > 0), ...RES_ORDER.filter((k) => !BAR_ORDER.includes(k) && rs(k) > 0)].map((k) => ({ label: name(k), color: color(k), seats: rs(k), chance: RN[k].pct / 100 }))}
           totalSeats={350}
           majority={176}
           chanceKind="vote"
           limit={6}
         />
         <p class="es-sim-link"><a class="cta-link" href={simHref}>{simLabel}</a></p>
-        <p class="es-updated">{t.updated}</p>
+        <p class="es-updated">{t.updated} · <a href={R.source.url} rel="noopener">{R.source.name}</a></p>
         <ShareModule lang={locale} kind="projection" election="spain" runDate={meta.run_date} client:idle />
         <GooglePreferredSource locale={locale} />
       </div>
     </header>
+
+    <section class="content-band" id="resultado">
+      <div class="container">
+        <p class="eyebrow">{t.resKicker}</p>
+        <h2 class="es-h2">{t.resTitle}</h2>
+        {t.resBody && <p class="es-lede">{t.resBody}</p>}
+        <div class="es-table-wrap">
+          <table class="es-table es-res">
+            <thead>
+              <tr><th>{t.orbParty}</th><th class="num">{t.resProj}</th><th class="num">{t.resReal}</th><th class="num">{t.resDiff}</th><th class="num">{t.resVote}</th></tr>
+            </thead>
+            <tbody>
+              {resRows.map(({ k, d, ok }) => {
+                return (
+                  <tr>
+                    <td><i class="es-swatch" style={`background:${color(k)}`}></i>{name(k)}</td>
+                    <td class="num">{nat[k].seats_median} <span>{nat[k].seats_p10}–{nat[k].seats_p90}</span></td>
+                    <td class="num"><strong>{rs(k)}</strong></td>
+                    <td class="num">{d === 0 ? '=' : d > 0 ? `+${d}` : `−${-d}`}{ok ? ' ✓' : ''}</td>
+                    <td class="num">{dec(nat[k].vote_mean)} → {dec(RN[k].pct)} %</td>
+                  </tr>
+                );
+              })}
+              <tr class="es-models-bloc">
+                <td>{t.resBloc}</td>
+                <td class="num">{blocs.pp_vox.median} <span>{blocs.pp_vox.p10}–{blocs.pp_vox.p90}</span></td>
+                <td class="num"><strong>{R.blocs.pp_vox}</strong></td>
+                <td class="num">{blocDiff >= 0 ? `+${blocDiff}` : `−${-blocDiff}`} ✓</td>
+                <td class="num"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:.8rem;"><a class="cta-link" href={trackHref}>{t.resTrack}</a></p>
+      </div>
+    </section>
 
     <section class="content-band" id="analysis">
       <div class="container">
@@ -647,6 +778,10 @@ const jsonLd = [
               <tr class="is-own">
                 <td><strong>{lt.avgRow}</strong></td><td>{shortDate(meta.run_date)}</td><td class="num">{meta.n_polls_window}</td>
                 {POLL_COLS.map((k) => <td class="num"><strong>{avg[k] != null ? dec(avg[k]) : '—'}</strong></td>)}
+              </tr>
+              <tr class="is-own es-result-row">
+                <td><strong>{t.pollsResult}</strong></td><td>{shortDate(R.election_day)}</td><td class="num"></td>
+                {POLL_COLS.map((k) => <td class="num"><strong>{RN[k] ? dec(RN[k].pct) : '—'}</strong></td>)}
               </tr>
               {latestPolls.map((p) => (
                 <tr>
@@ -664,32 +799,6 @@ const jsonLd = [
       </div>
     </section>
 
-    <section class="content-band">
-      <div class="container es-two">
-        <div class="note-card es-adelanto">
-          <p class="eyebrow">{t.adelantoKicker}</p>
-          <h2>{t.adelantoTitle}</h2>
-          <dl>
-            {t.adelantoRows.map((r) => (
-              <div>
-                <dt>{r.label}</dt>
-                <dd><strong>{r.value}</strong><span>{r.note}</span></dd>
-              </div>
-            ))}
-          </dl>
-          <p>{t.adelantoBody}</p>
-        </div>
-        <div class="note-card es-left">
-          <p class="eyebrow">{t.leftKicker}</p>
-          <h2>{t.leftTitle}</h2>
-          <p>{t.leftBody}</p>
-          <div class="es-left-compare">
-            <div><span style={`background:${color('sumar')}`}></span>Sumar {nat.sumar.seats_median} + Podemos {nat.podemos.seats_median} = {leftDivided}</div>
-            <div><span style={`background:${color('sumar')}`}></span>Sumar + Podemos = {united.sumar_podemos_seats_median} ({united.p10}–{united.p90})</div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <section class="content-band">
       <div class="container">
@@ -707,9 +816,7 @@ const jsonLd = [
                     <span style={`--party-color:${color(k)}`}>{name(k)} {n}</span>
                   ))}
               </p>
-              {p.swing.length > 0 && (
-                <p class="es-swing">{t.provSwing} {p.swing.map((k) => `${name(k)} (${pct(p.parties[k].p_at_least_one)} %)`).join(', ')}</p>
-              )}
+              <p class="es-swing">{t.provResult}{locale === 'fr' ? ' : ' : ': '}{resSplit(p.code).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${name(k)} ${n}`).join(', ')}{sameSplit(p.modal, R.provinces[p.code].seats) ? ' ✓' : ''}</p>
             </div>
           ))}
         </div>
@@ -717,7 +824,7 @@ const jsonLd = [
         <h3 class="es-h3">{t.provAllTitle}</h3>
         <div class="es-table-wrap">
           <table class="es-table">
-            <thead><tr><th>{t.provCol}</th><th>{t.seatsCol}</th><th>{t.projCol}</th><th>{t.probCol}</th></tr></thead>
+            <thead><tr><th>{t.provCol}</th><th>{t.seatsCol}</th><th>{t.projCol}</th><th>{t.resCol}</th></tr></thead>
             <tbody>
               {provinceRows.map((p) => (
                 <tr>
@@ -730,7 +837,14 @@ const jsonLd = [
                         <span style={`--party-color:${color(k)}`}>{name(k)} {n}</span>
                       ))}
                   </td>
-                  <td class="num">{pct(p.p_modal)} %</td>
+                  <td class="es-chips">
+                    {resSplit(p.code)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([k, n]) => (
+                        <span style={`--party-color:${color(k)}`}>{name(k)} {n}</span>
+                      ))}
+                    {sameSplit(p.modal, R.provinces[p.code].seats) && <b class="es-ok" aria-label="✓">✓</b>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -874,7 +988,7 @@ const jsonLd = [
           <div class="es-table-wrap">
             <table class="es-table es-models">
               <thead>
-                <tr><th>{t.orbParty}</th><th>{t.orbMain}</th><th>{t.orbOrbit}</th><th>{t.orbBlend}</th></tr>
+                <tr><th>{t.orbParty}</th><th>{t.orbMain}</th><th>{t.orbOrbit}</th><th>{t.orbBlend}</th><th>{t.resCol}</th></tr>
               </thead>
               <tbody>
                 {MODEL_ROWS.filter((k) => nat[k]).map((k) => (
@@ -883,6 +997,7 @@ const jsonLd = [
                     <td class="num"><strong>{nat[k].seats_median}</strong> <span>{nat[k].seats_p10}–{nat[k].seats_p90}</span></td>
                     <td class="num"><strong>{orbit.national[k].seats_median}</strong> <span>{orbit.national[k].seats_p10}–{orbit.national[k].seats_p90}</span></td>
                     <td class="num"><strong>{blend.national[k].seats_median}</strong> <span>{blend.national[k].seats_p10}–{blend.national[k].seats_p90}</span></td>
+                    <td class="num"><strong>{rs(k)}</strong></td>
                   </tr>
                 ))}
                 <tr class="es-models-bloc">
@@ -890,6 +1005,7 @@ const jsonLd = [
                   <td class="num"><strong>{pct(blocs.pp_vox.p_majority)} %</strong></td>
                   <td class="num"><strong>{pct(orbit.blocs.pp_vox.p_majority)} %</strong></td>
                   <td class="num"><strong>{pct(blend.blocs.pp_vox.p_majority)} %</strong></td>
+                  <td class="num"><strong>{R.blocs.pp_vox}</strong></td>
                 </tr>
               </tbody>
             </table>
@@ -1095,6 +1211,10 @@ const jsonLd = [
   .es-models td.num strong { font-family: var(--serif); font-size: 17px; font-weight: 450; }
   .es-models td.num span { display: block; font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
   .es-models tr.es-models-bloc td { border-top: 1px solid var(--rule); font-weight: 600; }
+  .es-res td.num strong { font-family: var(--serif); font-size: 17px; font-weight: 450; }
+  .es-res td.num span { font-family: var(--mono); font-size: 13px; color: var(--ink-3); margin-left: 4px; }
+  .es-res tr.es-models-bloc td { border-top: 1px solid var(--rule); font-weight: 600; }
+  .es-ok { margin-left: 6px; color: oklch(0.52 0.14 160); font-weight: 600; }
   .es-cmp tr.is-own td, .es-polls tr.is-own td { background: color-mix(in oklab, var(--blue) 5%, transparent); }
   .es-cmp td a { color: inherit; }
   @media (max-width: 900px) {
