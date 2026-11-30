@@ -16,7 +16,12 @@ const dataPath = resolve(process.cwd(), 'web_data', 'track-record', 'predictions
 const data = JSON.parse(readFileSync(dataPath, 'utf-8'));
 const metaExtra = data.meta;
 const note = metaExtra[`note_${LOCALE}`] ?? metaExtra.note_en;
-const upcoming = data.upcoming as Array<{ flag: string; title_fr: string; title_en: string; date: string }>;
+// Seulement les scrutins À VENIR : une élection passée n'a rien à faire dans
+// « ce qui reste à suivre » (le 30/11, les trois entrées dataient d'octobre-novembre).
+const today = new Date().toISOString().slice(0, 10);
+const upcoming = (data.upcoming as Array<{ flag: string; date: string } & Record<string, string>>)
+  .filter((item) => item.date >= today)
+  .map((item) => ({ ...item, title: item[`title_${LOCALE}`] ?? item.title_en }));
 
 const electionCalls = (resolvedCalls.calls as any[]).filter((c) => c.domain === 'election');
 const predictions = electionCalls.map((c) => ({
@@ -167,6 +172,7 @@ function fmtDate(iso: string) {
       </div>
     </section>
 
+    {upcoming.length > 0 && (
     <section class="track-upcoming container" aria-labelledby="track-upcoming-title">
       <p class="track-section-label" id="track-upcoming-title">Ce qui reste à suivre</p>
       <div class="track-upcoming-box">
@@ -176,7 +182,7 @@ function fmtDate(iso: string) {
           {upcoming.map((item) => (
             <div class="track-upcoming-item">
               <div>
-                <strong>{item.flag} {item.title_fr}</strong>
+                <strong>{item.flag} {item.title}</strong>
                 <span>{fmtDate(item.date)}</span>
               </div>
               <span class="track-upcoming-date">{item.date.split('-')[0]}</span>
@@ -185,6 +191,7 @@ function fmtDate(iso: string) {
         </div>
       </div>
     </section>
+    )}
 
     <section class="track-markets container" aria-labelledby="track-markets-title">
       <p class="track-section-label" id="track-markets-title">Détail du volume validé</p>
