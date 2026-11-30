@@ -154,7 +154,14 @@ const LATEST = import.meta.glob<{ default: Record<string, unknown> }>(
 // jamais). Clé publique → dossier d'archive. Le desk courant garde sa clé
 // (« quebec » sert qc_2030 depuis le 11 nov. 2026) ; « quebec-2026 » sert les
 // sondages du cycle 2026 et la projection de la veille du 5 octobre.
-const ARCHIVE_DIRS: Record<string, string> = { 'quebec-2026': 'qc-2026-eve' };
+const ARCHIVE_DIRS: Record<string, string> = {
+  'quebec-2026': 'qc-2026-eve',
+  // Scrutins de l'automne 2026 : C.-B. (24 oct.) et mi-mandats US (3 nov.).
+  'british-columbia-2026': 'british-columbia-2026-eve',
+  'us-house-2026': 'us-house-2026-eve',
+  'us-senate-2026': 'us-senate-2026-eve',
+  'us-governor-2026': 'us-governor-2026-eve',
+};
 const ARCHIVE_INDEXES = import.meta.glob<{ default: PollsIndex }>(
   '../data/*/polls/index.json', { eager: true });
 const ARCHIVE_FIRMS = import.meta.glob<{ default: PollFirm[] | Record<string, PollFirm> }>(
