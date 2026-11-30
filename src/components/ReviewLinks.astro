@@ -10,6 +10,7 @@ const T = {
   fr: {
     title: 'Les bilans d’élection',
     links: [
+      ['Mi-mandat américaines 2026 : notre bulletin', 'Chambre et Sénat bien appelés, et le meilleur score de Brier sur toute la campagne dans le tableau de G. Elliott Morris.', 'https://leclercswarroom.substack.com/p/we-did-great-snowy-owl-went-toe-to'],
       ['Québec 2026 : notre bilan', 'Le gouvernement, le vote, les sièges et les 127 circonscriptions : ce qu’on a vu juste et nos erreurs.', '/fr/track-record/quebec-2026/'],
       ['Quels sondeurs croire ?', 'Le classement des maisons de sondage, mis à jour après chaque élection.', '/fr/methodologie/sondeurs/'],
     ],
@@ -17,6 +18,7 @@ const T = {
   en: {
     title: 'Election reviews',
     links: [
+      ['U.S. midterms 2026: our scorecard', 'House and Senate called right, and the best Brier score over the whole campaign in G. Elliott Morris’s comparison table.', 'https://leclercswarroom.substack.com/p/we-did-great-snowy-owl-went-toe-to'],
       ['Quebec 2026: how we did', 'The government, the vote, the seats and all 127 ridings: what we got right and where we went wrong.', '/en/track-record/quebec-2026/'],
       ['Which pollsters to trust?', 'Polling firms ranked by accuracy, updated after every election.', '/en/methodology/pollsters/'],
     ],
@@ -24,6 +26,7 @@ const T = {
   es: {
     title: 'Balances electorales',
     links: [
+      ['Medio mandato de EE. UU. 2026: nuestro balance', 'Cámara y Senado acertados, y la mejor puntuación de Brier de toda la campaña en la tabla de G. Elliott Morris.', 'https://leclercswarroom.substack.com/p/we-did-great-snowy-owl-went-toe-to'],
       ['Quebec 2026: nuestro balance', 'El gobierno, el voto, los escaños y los 127 distritos: lo que acertamos y nuestros errores.', '/es/track-record/quebec-2026/'],
       ['¿A qué encuestadoras creer?', 'La clasificación de las encuestadoras, actualizada tras cada elección.', '/es/metodologia/encuestadoras/'],
     ],
@@ -35,7 +38,7 @@ const T = {
   <h2>{T.title}</h2>
   <div class="review-links-grid">
     {T.links.map(([t, d, h]) => (
-      <a href={h}><strong>{t}</strong><span>{d}</span></a>
+      <a href={h} {...(h.startsWith('http') ? { rel: 'noopener' } : {})}><strong>{t}</strong><span>{d}</span></a>
     ))}
   </div>
 </section>
