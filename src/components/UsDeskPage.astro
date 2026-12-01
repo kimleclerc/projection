@@ -37,7 +37,10 @@ import ldiData from '../../web_data/us-lame-duck/latest.json';
 // us_house_2028 depuis le 30 nov. 2026 (la projection 2028 est lue à part).
 import houseData from '../data/us-house-2026-eve/latest.json';
 import house2028 from '../../web_data/us-house/latest.json';
-import senateData from '../../web_data/us-senate/latest.json';
+// Projection d'avant-vote de 2026, archivée : le desk du Sénat sert
+// us_senate_2028 depuis le 1er déc. 2026 (la projection 2028 est lue à part).
+import senateData from '../data/us-senate-2026-eve/latest.json';
+import senate2028 from '../../web_data/us-senate/latest.json';
 import governorData from '../../web_data/us-governor/latest.json';
 import showdownData from '../../web_data/cusma-showdown/latest.json';
 import presData from '../../web_data/us-president/latest.json';
@@ -305,6 +308,7 @@ const indexItems = [
     title: lang === 'fr' ? 'Guerre commerciale Canada–États-Unis' : lang === 'es' ? 'Guerra comercial Canadá–EE. UU.' : 'Canada–U.S. trade war', text: lang === 'fr' ? 'Le rapport de force entre Ottawa et Washington.' : lang === 'es' ? 'La relación de fuerzas entre Ottawa y Washington.' : 'The balance of power between Ottawa and Washington.', href: t.cusmaHref },
 ];
 const house28Dem = (house2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
+const senate28Dem = (senate2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
 const presItems = [
   { meta: lang === 'fr' ? `Si l’on votait aujourd’hui : ${Math.round(house28Dem.seats_mean!)} sièges démocrates, ${pctTxt(house28Dem.p_majority)} de chances de majorité`
       : lang === 'es' ? `Si se votara hoy: ${Math.round(house28Dem.seats_mean!)} escaños demócratas, ${pctTxt(house28Dem.p_majority)} de probabilidad de mayoría`
@@ -312,6 +316,12 @@ const presItems = [
     title: lang === 'fr' ? 'Chambre des représentants 2028' : lang === 'es' ? 'Cámara de Representantes 2028' : 'The 2028 House',
     text: lang === 'fr' ? 'Notre projection des 435 districts pour le 7 novembre 2028, à partir des résultats de 2026.' : lang === 'es' ? 'Nuestra proyección de los 435 distritos para el 7 de noviembre de 2028, a partir de los resultados de 2026.' : 'Our forecast for all 435 districts on November 7, 2028, built on the 2026 results.',
     href: t.houseHref },
+  { meta: lang === 'fr' ? `Si l’on votait aujourd’hui : ${Math.round(senate28Dem.seats_mean!)} sièges démocrates sur 100, ${pctTxt(senate28Dem.p_majority)} de chances de majorité`
+      : lang === 'es' ? `Si se votara hoy: ${Math.round(senate28Dem.seats_mean!)} escaños demócratas de 100, ${pctTxt(senate28Dem.p_majority)} de probabilidad de mayoría`
+      : `If the election were held today: ${Math.round(senate28Dem.seats_mean!)} Democratic seats out of 100, ${pctTxt(senate28Dem.p_majority)} chance of a majority`,
+    title: lang === 'fr' ? 'Sénat 2028' : lang === 'es' ? 'Senado 2028' : 'The 2028 Senate',
+    text: lang === 'fr' ? 'Notre projection des 35 sièges en jeu le 7 novembre 2028, à partir de leur dernier scrutin.' : lang === 'es' ? 'Nuestra proyección de los 35 escaños en juego el 7 de noviembre de 2028, a partir de su última elección.' : 'Our forecast for the 35 seats up on November 7, 2028, built on each seat’s last election.',
+    href: t.senateHref },
   { meta: lang === 'fr' ? `Primaires : ${presRepLead.short_label} ${Math.round(presRepLead.share)} % chez les républicains, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % chez les démocrates`
       : lang === 'es' ? `Primarias: ${presRepLead.short_label} ${Math.round(presRepLead.share)} % entre los republicanos, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % entre los demócratas`
       : `Primaries: ${presRepLead.short_label} ${Math.round(presRepLead.share)}% among Republicans, ${presDemLead.short_label} ${Math.round(presDemLead.share)}% among Democrats`,

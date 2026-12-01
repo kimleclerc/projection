@@ -8,7 +8,8 @@
  */
 // Desk de 2026 archivé : la Chambre sert us_house_2028 depuis le 30 nov. 2026.
 import houseSource from './us-house-2026-eve/latest.json';
-import senateSource from '../../web_data/us-senate/latest.json';
+// Desk de 2026 archivé : le Sénat sert us_senate_2028 depuis le 1er déc. 2026.
+import senateSource from './us-senate-2026-eve/latest.json';
 import governorSource from '../../web_data/us-governor/latest.json';
 import { partyMeta } from '../lib/riding-adapters/parties';
 import { ridingSlug } from '../lib/riding-adapters/types';

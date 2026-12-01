@@ -339,6 +339,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
 
   usSenate: {
     id: 'us-senate',
+    // Entre deux élections depuis le 1er décembre 2026 : projection des
+    // élections sénatoriales du 7 novembre 2028 (34 sièges de classe III et
+    // la partielle du Tennessee). La projection d'avant-vote de 2026 est
+    // archivée dans src/data/us-senate-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_senate_2028',
     dataPath: 'us-senate',
     geoPath: 'us-senate',
     heroTitle: {
@@ -347,31 +353,31 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Senado <em>de EE. UU.</em>',
     },
     institution: {
-      fr: 'Composition actuelle du Sénat',
-      en: 'Current Senate Composition',
-      es: 'Composición actual del Senado',
+      fr: 'Le Sénat élu le 3 novembre 2026',
+      en: 'The Senate elected on November 3, 2026',
+      es: 'El Senado elegido el 3 de noviembre de 2026',
     },
     source: {
-      fr: 'Sources : Cook Political Report, Inside Elections, sondages publics',
-      en: 'Sources: Cook Political Report, Inside Elections, public polling',
-      es: 'Fuentes: Cook Political Report, Inside Elections, encuestas públicas',
+      fr: 'Sources : résultats officiels des États, MIT Election Lab, sondages publics',
+      en: 'Sources: official state results, MIT Election Lab, public polling',
+      es: 'Fuentes: resultados oficiales de los estados, MIT Election Lab, encuestas públicas',
     },
     mapSubtitle: {
-      fr: 'Projection d’avant-scrutin des sièges en jeu en 2026 (dernier calcul, 3 novembre), à comparer aux résultats. Les États sans course restent en gris.',
-      en: 'Pre-election forecast for the seats up in 2026 (final run, November 3), to compare with the results. States with no race stay greyed out.',
-      es: 'Proyección previa de los escaños en disputa en 2026 (último cálculo, 3 de noviembre), para comparar con los resultados. Los estados sin carrera quedan en gris.',
+      fr: 'Projection des 35 sièges en jeu le 7 novembre 2028, à partir de leur dernier scrutin (2022, ou 2026 en Floride et en Ohio). Aucun sondage n’a encore été publié depuis les mi-mandats. Les États sans course restent en gris.',
+      en: 'Projection for the 35 seats up on November 7, 2028, built on each seat’s last election (2022, or 2026 in Florida and Ohio). No poll has been published since the midterms yet. States with no race stay greyed out.',
+      es: 'Proyección de los 35 escaños en juego el 7 de noviembre de 2028, a partir de su última elección (2022, o 2026 en Florida y Ohio). Aún no se ha publicado ninguna encuesta desde las intermedias. Los estados sin carrera quedan en gris.',
     },
     pageTitle: {
-      fr: 'Midterms 2026 : Trump gardera-t-il le Sénat? Sondages et projection — Vote-Scope',
-      en: '2026 Senate Forecast: Can Trump Keep the Senate in the Midterms? — Vote-Scope',
-      es: 'Elecciones intermedias 2026 en EE. UU.: ¿conservará Trump el Senado? — Vote-Scope',
+      fr: 'Sénat américain 2028 : qui contrôlera le Sénat ? Projection — Vote-Scope',
+      en: '2028 Senate Forecast: Who Will Control the Senate? — Vote-Scope',
+      es: 'Senado de EE. UU. 2028: ¿quién controlará el Senado? Pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Les démocrates ont remporté le Sénat aux mi-mandats de 2026. Résultats État par État, et notre dernière projection d’avant-scrutin pour chaque siège en jeu.',
-      en: 'Democrats won the Senate in the 2026 midterms. Results state by state, and our final pre-election forecast for every seat that was up.',
-      es: 'Los demócratas ganaron el Senado en las intermedias de 2026. Resultados estado por estado y nuestra última proyección previa a la votación para cada escaño en juego.',
+      fr: 'Qui contrôlerait le Sénat si les Américains votaient aujourd’hui ? Projection des 35 sièges en jeu le 7 novembre 2028, après les mi-mandats de 2026 remportés par les démocrates, et probabilités de majorité.',
+      en: 'Who would control the Senate if Americans voted today? All 35 seats up on November 7, 2028 projected, after the 2026 midterms won by the Democrats, with majority odds.',
+      es: '¿Quién controlaría el Senado si se votara hoy? Proyección de los 35 escaños en juego el 7 de noviembre de 2028, tras las intermedias de 2026 ganadas por los demócratas, y probabilidades de mayoría.',
     },
-    baselineYear: 2024,
+    baselineYear: 2022,
     seatsTotal: 100,
     byelections: false,
     mapCenter: [39, -98],
@@ -380,9 +386,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep'],
     slug: { en: 'senate', fr: 'senat' },
     currentPage: 'us',
-    // Scrutin tranché : pages en mode résultats, projection d'avant-vote figée
-    // (gel us_*_2026 côté moteur, 27 nov. 2026). Pas de compte à rebours.
-    electionDate: '2026-11-03',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Les Américains renouvellent le tiers du Sénat le 7 novembre 2028.', en: 'Americans elect a third of the Senate on November 7, 2028.', es: 'Los estadounidenses renuevan un tercio del Senado el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   usGovernor: {

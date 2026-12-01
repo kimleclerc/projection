@@ -41,8 +41,15 @@ check(!/\.desk\b|\bmarket\b/i.test(island.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, 
 const PREFIX = { house: 'H-', senate: 'S-', governor: 'G-' };
 const EXPECTED = { house: 435, senate: 35, governor: 36 };
 const ids = new Set(sample.results.map((r) => r.riding_id));
+// Le direct décrit les courses du 3 nov. 2026 : un desk passé au cycle suivant
+// (Sénat → us_senate_2028, 1er déc. 2026) se compare à sa projection archivée.
+const PUBLISHED = {
+  house: 'web_data/us-house/latest.json',
+  senate: 'src/data/us-senate-2026-eve/latest.json',
+  governor: 'web_data/us-governor/latest.json',
+};
 for (const [chamber, prefix] of Object.entries(PREFIX)) {
-  const published = load(`web_data/us-${chamber}/latest.json`).ridings.map((r) => `${prefix}${String(r.riding_id).padStart(5, '0')}`);
+  const published = load(PUBLISHED[chamber]).ridings.map((r) => `${prefix}${String(r.riding_id).padStart(5, '0')}`);
   check(published.length === EXPECTED[chamber], `${chamber} : ${published.length} courses publiées, ${EXPECTED[chamber]} attendues`);
   const missing = published.filter((id) => !ids.has(id));
   check(missing.length === 0, `${chamber} : absentes de l'exemple ${missing.slice(0, 5).join(' ')}`);

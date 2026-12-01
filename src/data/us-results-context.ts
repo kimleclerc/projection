@@ -6,7 +6,8 @@
 import snapshot from './us-results-snapshot.json';
 // Desk de 2026 archivé : la Chambre sert us_house_2028 depuis le 30 nov. 2026.
 import houseSource from './us-house-2026-eve/latest.json';
-import senateSource from '../../web_data/us-senate/latest.json';
+// Desk de 2026 archivé : le Sénat sert us_senate_2028 depuis le 1er déc. 2026.
+import senateSource from './us-senate-2026-eve/latest.json';
 import governorSource from '../../web_data/us-governor/latest.json';
 import houseMembers from '../../web_data/us-house/members.json';
 import { CHAMBER_PREFIX, type Chamber, type UsLivePayload } from '../islands/usLive';
