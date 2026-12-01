@@ -41,7 +41,9 @@ import house2028 from '../../web_data/us-house/latest.json';
 // us_senate_2028 depuis le 1er déc. 2026 (la projection 2028 est lue à part).
 import senateData from '../data/us-senate-2026-eve/latest.json';
 import senate2028 from '../../web_data/us-senate/latest.json';
-import governorData from '../../web_data/us-governor/latest.json';
+// Idem pour les gouverneurs (us_governor_2028 depuis le 1er déc. 2026).
+import governorData from '../data/us-governor-2026-eve/latest.json';
+import governor2028 from '../../web_data/us-governor/latest.json';
 import showdownData from '../../web_data/cusma-showdown/latest.json';
 import presData from '../../web_data/us-president/latest.json';
 import approvalData from '../../web_data/us-approval/latest.json';
@@ -309,6 +311,9 @@ const indexItems = [
 ];
 const house28Dem = (house2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
 const senate28Dem = (senate2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
+const gov28Rows = governor2028.ridings as Array<{ projection: { winner: string } }>;
+const gov28Dem = gov28Rows.filter((r) => r.projection.winner === 'us_dem').length;
+const gov28Rep = gov28Rows.filter((r) => r.projection.winner === 'us_rep').length;
 const presItems = [
   { meta: lang === 'fr' ? `Si l’on votait aujourd’hui : ${Math.round(house28Dem.seats_mean!)} sièges démocrates, ${pctTxt(house28Dem.p_majority)} de chances de majorité`
       : lang === 'es' ? `Si se votara hoy: ${Math.round(house28Dem.seats_mean!)} escaños demócratas, ${pctTxt(house28Dem.p_majority)} de probabilidad de mayoría`
@@ -322,6 +327,12 @@ const presItems = [
     title: lang === 'fr' ? 'Sénat 2028' : lang === 'es' ? 'Senado 2028' : 'The 2028 Senate',
     text: lang === 'fr' ? 'Notre projection des 35 sièges en jeu le 7 novembre 2028, à partir de leur dernier scrutin.' : lang === 'es' ? 'Nuestra proyección de los 35 escaños en juego el 7 de noviembre de 2028, a partir de su última elección.' : 'Our forecast for the 35 seats up on November 7, 2028, built on each seat’s last election.',
     href: t.senateHref },
+  { meta: lang === 'fr' ? `${gov28Rows.length} courses le 7 novembre 2028 : ${gov28Dem} penchent démocrate, ${gov28Rep} républicain`
+      : lang === 'es' ? `${gov28Rows.length} contiendas el 7 de noviembre de 2028: ${gov28Dem} se inclinan por los demócratas, ${gov28Rep} por los republicanos`
+      : `${gov28Rows.length} races on November 7, 2028: ${gov28Dem} lean Democratic, ${gov28Rep} Republican`,
+    title: lang === 'fr' ? 'Gouverneurs 2028' : lang === 'es' ? 'Gobernadores 2028' : 'The 2028 governor races',
+    text: lang === 'fr' ? 'Notre projection État par État, dont deux sièges ouverts : le Montana et l’Utah.' : lang === 'es' ? 'Nuestra proyección estado por estado, con dos escaños abiertos: Montana y Utah.' : 'Our state-by-state forecast, including two open seats: Montana and Utah.',
+    href: t.govHref },
   { meta: lang === 'fr' ? `Primaires : ${presRepLead.short_label} ${Math.round(presRepLead.share)} % chez les républicains, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % chez les démocrates`
       : lang === 'es' ? `Primarias: ${presRepLead.short_label} ${Math.round(presRepLead.share)} % entre los republicanos, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % entre los demócratas`
       : `Primaries: ${presRepLead.short_label} ${Math.round(presRepLead.share)}% among Republicans, ${presDemLead.short_label} ${Math.round(presDemLead.share)}% among Democrats`,

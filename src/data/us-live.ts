@@ -10,7 +10,8 @@
 import houseSource from './us-house-2026-eve/latest.json';
 // Desk de 2026 archivé : le Sénat sert us_senate_2028 depuis le 1er déc. 2026.
 import senateSource from './us-senate-2026-eve/latest.json';
-import governorSource from '../../web_data/us-governor/latest.json';
+// Desk de 2026 archivé : les gouverneurs servent us_governor_2028 depuis le 1er déc. 2026.
+import governorSource from './us-governor-2026-eve/latest.json';
 import { partyMeta } from '../lib/riding-adapters/parties';
 import { ridingSlug } from '../lib/riding-adapters/types';
 import { CHAMBER_PREFIX, type Chamber } from '../islands/usLive';

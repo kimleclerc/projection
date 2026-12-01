@@ -46,7 +46,8 @@ const ids = new Set(sample.results.map((r) => r.riding_id));
 const PUBLISHED = {
   house: 'web_data/us-house/latest.json',
   senate: 'src/data/us-senate-2026-eve/latest.json',
-  governor: 'web_data/us-governor/latest.json',
+  // Gouverneurs → us_governor_2028 le 1er déc. 2026 : projection de 2026 archivée.
+  governor: 'src/data/us-governor-2026-eve/latest.json',
 };
 for (const [chamber, prefix] of Object.entries(PREFIX)) {
   const published = load(PUBLISHED[chamber]).ridings.map((r) => `${prefix}${String(r.riding_id).padStart(5, '0')}`);

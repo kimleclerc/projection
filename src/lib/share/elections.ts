@@ -42,10 +42,10 @@ export const SHARE_ELECTIONS: Record<string, ShareElection> = {
   },
   'us-governor': {
     name: { fr: 'Gouverneurs des États-Unis', en: 'U.S. governors', es: 'Gobernadores de EE. UU.' },
-    question: { fr: 'Qui gagnera les postes de gouverneur ?', en: 'Who will win the governor races?', es: '¿Quién ganará las gobernaciones?' },
-    when: { fr: '3 novembre 2026', en: 'November 3, 2026', es: '3 de noviembre de 2026' },
+    question: { fr: 'Qui gagnerait les postes de gouverneur ?', en: 'Who would win the governor races?', es: '¿Quién ganaría las gobernaciones?' },
+    when: { fr: '7 novembre 2028', en: 'November 7, 2028', es: '7 de noviembre de 2028' },
     page: { fr: '/fr/us/gouverneurs/', en: '/en/us/governors/', es: '/es/us/gobernadores/' },
-    unit: 'state', fullChamber: false, baselineYear: 2022, date: '2026-11-03',
+    unit: 'state', fullChamber: false, baselineYear: 2024, date: '2028-11-07',
   },
   federal: {
     name: { fr: 'Élection fédérale canadienne', en: 'Canadian federal election', es: 'Elección federal canadiense' },

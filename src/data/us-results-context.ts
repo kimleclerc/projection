@@ -8,7 +8,8 @@ import snapshot from './us-results-snapshot.json';
 import houseSource from './us-house-2026-eve/latest.json';
 // Desk de 2026 archivé : le Sénat sert us_senate_2028 depuis le 1er déc. 2026.
 import senateSource from './us-senate-2026-eve/latest.json';
-import governorSource from '../../web_data/us-governor/latest.json';
+// Desk de 2026 archivé : les gouverneurs servent us_governor_2028 depuis le 1er déc. 2026.
+import governorSource from './us-governor-2026-eve/latest.json';
 import houseMembers from '../../web_data/us-house/members.json';
 import { CHAMBER_PREFIX, type Chamber, type UsLivePayload } from '../islands/usLive';
 import { homeView, liveJsonUrl, type HomeContext } from '../lib/us-results';

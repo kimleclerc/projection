@@ -396,6 +396,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
 
   usGovernor: {
     id: 'us-governor',
+    // Entre deux élections depuis le 1er décembre 2026 : projection des 11
+    // courses du 7 novembre 2028 sur la base des derniers résultats de chaque
+    // État (2024, ou 2026 pour le New Hampshire et le Vermont). La projection
+    // d'avant-vote de 2026 est archivée dans src/data/us-governor-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_governor_2028',
     dataPath: 'us-governor',
     geoPath: 'us-governor',
     heroTitle: {
@@ -404,31 +410,31 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Gobernadores <em>de EE. UU.</em>',
     },
     institution: {
-      fr: 'R\u00e9partition des 50 gouverneurs avant les investitures',
-      en: 'Governorships Before the Inaugurations',
-      es: 'Reparto de las 50 gobernaciones antes de las investiduras',
+      fr: 'Les 50 gouverneurs après les élections du 3 novembre 2026',
+      en: 'The 50 governorships after the November 3, 2026 elections',
+      es: 'Las 50 gobernaciones tras las elecciones del 3 de noviembre de 2026',
     },
     source: {
-      fr: 'Sources : sondages publics agr\u00e9g\u00e9s par le NYT, PVI de Cook, r\u00e9sultats 2018-2024',
-      en: 'Sources: public polling via the NYT tracker, Cook PVI, 2018-2024 results',
-      es: 'Fuentes: encuestas p\u00fablicos v\u00eda el NYT, PVI de Cook, resultados 2018-2024',
+      fr: 'Sources : résultats officiels 2024 et 2026, PVI de Cook, vote national à la Chambre',
+      en: 'Sources: 2024 and 2026 official results, Cook PVI, national House vote',
+      es: 'Fuentes: resultados oficiales de 2024 y 2026, PVI de Cook, voto nacional a la Cámara',
     },
     mapSubtitle: {
-      fr: 'Projection d’avant-scrutin des 36 courses de 2026 (dernier calcul, 3 novembre), à comparer aux résultats. Les 14 États sans élection restent en gris.',
-      en: 'Pre-election forecast for the 36 races on the 2026 ballot (final run, November 3), to compare with the results. The 14 states not voting stay greyed out.',
-      es: 'Proyección previa de las 36 contiendas de 2026 (último cálculo, 3 de noviembre), para comparar con los resultados. Los 14 estados sin elección quedan en gris.',
+      fr: 'Projection des 11 courses du 7 novembre 2028, à partir du dernier résultat de chaque État. Aucun sondage n’a encore été publié : la projection bougera avec les premiers. Les 39 États sans élection restent en gris.',
+      en: 'Projection for the 11 races of November 7, 2028, built on each state’s latest result. No poll has been published yet: the projection will move with the first ones. The 39 states not voting stay greyed out.',
+      es: 'Proyección de las 11 contiendas del 7 de noviembre de 2028, a partir del último resultado de cada estado. Aún no se ha publicado ninguna encuesta: la proyección se moverá con las primeras. Los 39 estados sin elección quedan en gris.',
     },
     pageTitle: {
-      fr: 'Qui gagnera les postes de gouverneur en 2026 ? \u2014 Vote-Scope',
-      en: 'Who Wins the 2026 Governor Races? \u2014 Vote-Scope',
-      es: '\u00bfQui\u00e9n ganar\u00e1 las gobernaciones en 2026? \u2014 Vote-Scope',
+      fr: 'Gouverneurs 2028 : les 11 courses État par État, projection — Vote-Scope',
+      en: '2028 Governor Races: All 11 States Forecast — Vote-Scope',
+      es: 'Gobernaciones 2028: las 11 contiendas estado por estado, pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Les 36 \u00e9lections de gouverneur du 3 novembre 2026, \u00c9tat par \u00c9tat : r\u00e9sultats, et notre derni\u00e8re projection d\u2019avant-scrutin pour chaque course.',
-      en: 'All 36 governor races of November 3, 2026, state by state: the results, and our final pre-election forecast for every race.',
-      es: 'Las 36 elecciones de gobernador del 3 de noviembre de 2026, estado por estado: resultados y nuestra \u00faltima proyecci\u00f3n previa a la votaci\u00f3n para cada contienda.',
+      fr: 'Onze États élisent leur gouverneur le 7 novembre 2028, dont deux sièges ouverts (Montana, Utah). Notre projection pour chaque course, à partir des derniers résultats, et les résultats de 2026.',
+      en: 'Eleven states elect a governor on November 7, 2028, including two open seats (Montana, Utah). Our projection for every race, built on the latest results, plus the 2026 results.',
+      es: 'Once estados eligen gobernador el 7 de noviembre de 2028, con dos escaños abiertos (Montana, Utah). Nuestra proyección para cada contienda, a partir de los últimos resultados, y los resultados de 2026.',
     },
-    baselineYear: 2022,
+    baselineYear: 2024,
     seatsTotal: 50,
     byelections: false,
     mapCenter: [39, -98],
@@ -437,9 +443,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep'],
     slug: { en: 'governors', fr: 'gouverneurs' },
     currentPage: 'us',
-    // Scrutin tranché : pages en mode résultats, projection d'avant-vote figée
-    // (gel us_*_2026 côté moteur, 27 nov. 2026). Pas de compte à rebours.
-    electionDate: '2026-11-03',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Onze États élisent leur gouverneur le 7 novembre 2028.', en: 'Eleven states elect a governor on November 7, 2028.', es: 'Once estados eligen gobernador el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   uk: {
