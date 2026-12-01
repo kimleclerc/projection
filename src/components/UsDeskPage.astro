@@ -41,6 +41,7 @@ import senateData from '../../web_data/us-senate/latest.json';
 import governorData from '../../web_data/us-governor/latest.json';
 import showdownData from '../../web_data/cusma-showdown/latest.json';
 import presData from '../../web_data/us-president/latest.json';
+import approvalData from '../../web_data/us-approval/latest.json';
 import primaryDesk from '../../web_data/us-primaries/latest.json';
 
 type Lang = 'en' | 'fr' | 'es';
@@ -293,6 +294,10 @@ const archiveItems = [
 ];
 const ldiDelta = `${ldi.delta_7d >= 0 ? '+' : '−'}${num(Math.abs(ldi.delta_7d), lang, 1)}`;
 const indexItems = [
+  { meta: `${approvalData.current.approve.toFixed(1).replace('.', lang === 'en' ? '.' : ',')}${lang === 'en' ? '%' : ' %'} · ${lang === 'fr' ? 'solde' : lang === 'es' ? 'saldo' : 'net'} ${approvalData.current.net > 0 ? '+' : '−'}${Math.abs(approvalData.current.net).toFixed(1).replace('.', lang === 'en' ? '.' : ',')}`,
+    title: lang === 'fr' ? 'Popularité de Donald Trump' : lang === 'es' ? 'Aprobación de Donald Trump' : 'Trump approval rating',
+    text: lang === 'fr' ? 'Notre moyenne des sondages, mise à jour chaque jour.' : lang === 'es' ? 'Nuestra media de encuestas, actualizada a diario.' : 'Our polling average, updated daily.',
+    href: lang === 'fr' ? '/fr/us/approbation/' : lang === 'es' ? '/es/us/aprobacion/' : '/en/us/approval/' },
   { meta: lang === 'fr' ? `${Math.round(ldi.score)} sur 100 · ${ldiLabel} · ${ldiDelta} en 7 jours` : lang === 'es' ? `${Math.round(ldi.score)} sobre 100 · ${ldiLabel} · ${ldiDelta} en 7 días` : `${Math.round(ldi.score)} out of 100 · ${ldiLabel} · ${ldiDelta} over 7 days`,
     color: ldi.zone_color, title: t.ldiTitle, text: lang === 'fr' ? 'Le poids politique qu’il reste au président, mesuré sur 100.' : lang === 'es' ? 'El peso político que le queda al presidente, medido sobre 100.' : 'How much political weight the president has left, on a 100-point scale.', href: t.ldiHref },
   { title: t.radar, text: t.radarBody, href: t.radarHref },

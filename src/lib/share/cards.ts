@@ -318,6 +318,7 @@ export function mapCard(fmt: Format, { key, lang, latest, geo }: MapCardInput): 
 
 export function projectionCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
   if (key === 'spain' && latest.blocs && latest.national) return spainCard(fmt, { key, lang, latest });
+  if (key === 'us-approval' && latest.series) return approvalCard(fmt, { key, lang, latest });
   if (key === 'us-president' && latest.primary) return primaryCard(fmt, { key, lang, latest });
   if ((key === 'us-president-dem' || key === 'us-president-rep') && latest.primary) return partyPrimaryCard(fmt, { key, lang, latest });
   if (key === 'us-president-early' && latest.primary) return earlyStatesCard(fmt, { key, lang, latest });
@@ -512,6 +513,41 @@ function earlyStatesCard(fmt: Format, { key, lang, latest }: { key: string; lang
     h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 22 : 12 }, el.question[lang]),
     h('div', { flexDirection: 'row', flexWrap: 'wrap' }, ...cells));
   return frame(fmt, lang, el.name[lang], el.when[lang], body, t.foot(longDate(latest.meta.run_date, lang)));
+}
+
+const APPROVAL_T = {
+  fr: { a: 'Approuvent', d: 'Désapprouvent', net: 'Solde', foot: (n: number, d: string) => `Moyenne Vote-Scope de ${n} sondages sur 60 jours · ${d}` },
+  en: { a: 'Approve', d: 'Disapprove', net: 'Net', foot: (n: number, d: string) => `Vote-Scope average of ${n} polls over 60 days · ${d}` },
+  es: { a: 'Aprueban', d: 'Desaprueban', net: 'Neto', foot: (n: number, d: string) => `Media Vote-Scope de ${n} encuestas en 60 días · ${d}` },
+} as const;
+
+/** Popularité présidentielle : les deux chiffres du jour et la courbe depuis l'investiture. */
+function approvalCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = APPROVAL_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const c = latest.current;
+  const big = fmt !== 'wide';
+  const one = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const pc = (v: number) => (lang === 'en' ? `${one(v)}%` : `${one(v)} %`);
+  const A = '#2e7d32', D = '#b71c1c';
+  const series = latest.series as { approve: number; disapprove: number }[];
+  const w = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const hgt = fmt === 'wide' ? 250 : fmt === 'square' ? 420 : 760;
+  const y = (v: number) => Math.round((1 - (v - 30) / 35) * hgt);
+  const step = Math.max(1, Math.floor(series.length / 120));
+  const pts = series.filter((_, i) => i % step === 0 || i === series.length - 1);
+  const dot = (v: number, color: string) => pts.map((s, i) => h('div', { position: 'absolute', left: Math.round((i / (pts.length - 1)) * (w - 6)), top: y((s as any)[v]) - 3, width: 5, height: 5, backgroundColor: color }));
+  const fig = (label: string, v: string, color: string) => h('div', { flexDirection: 'column', marginRight: 36 },
+    h('div', { fontSize: big ? 22 : 17, fontWeight: 600, color: INK_3 }, label),
+    h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 84 : 60, lineHeight: 1, color }, v));
+  const netV = `${c.net > 0 ? '+' : c.net < 0 ? '−' : ''}${one(Math.abs(c.net))}`;
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 46 : 32, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 18 : 8 }, el.question[lang]),
+    h('div', { flexDirection: 'row', marginBottom: big ? 22 : 10 }, fig(t.a, pc(c.approve), A), fig(t.d, pc(c.disapprove), D), fig(t.net, netV, INK)),
+    h('div', { position: 'relative', width: w, height: hgt, borderTop: `1px solid ${RULE}`, borderBottom: `1px solid ${RULE}` },
+      h('div', { position: 'absolute', left: 0, top: y(50), width: w, height: 1, backgroundColor: INK_3 }),
+      ...dot('disapprove', D), ...dot('approve', A)));
+  return frame(fmt, lang, el.name[lang], '', body, t.foot(latest.meta.n_polls_window, longDate(latest.meta.run_date, lang)));
 }
 
 // ------------------------------------------------------------------ province espagnole

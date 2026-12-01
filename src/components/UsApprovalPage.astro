@@ -1,0 +1,194 @@
+---
+/**
+ * Approbation présidentielle : la moyenne Vote-Scope des sondages publics
+ * (web_data/us-approval/latest.json, calculée par export_us_approval.py).
+ * Tout est rendu au build : chiffre du jour, courbe depuis l'investiture,
+ * derniers sondages avec leur correction, écarts par sondeur.
+ */
+import { longDate } from '../lib/format';
+import KeepDigging from './KeepDigging.astro';
+import ShareModule from '../islands/lib/ShareModule.tsx';
+import data from '../../web_data/us-approval/latest.json';
+
+type Locale = 'en' | 'fr' | 'es';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const L = (en: string, fr: string, es: string) => (locale === 'fr' ? fr : locale === 'es' ? es : en);
+
+const d = data as any;
+const cur = d.current;
+const meta = d.meta;
+const num = (v: number, digits = 1) => v.toLocaleString(locale === 'en' ? 'en-US' : locale === 'es' ? 'es-ES' : 'fr-CA', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const pct = (v: number) => (locale === 'en' ? `${num(v)}%` : `${num(v)} %`);
+const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${num(Math.abs(v))}`;
+const runDate = longDate(meta.run_date, locale);
+
+// ── Courbe SVG (approbation, désapprobation) ────────────────────────────────
+const series = d.series as { date: string; approve: number; disapprove: number }[];
+const W = 1000, H = 360, PL = 44, PR = 16, PT = 16, PB = 34;
+const yMin = 30, yMax = 65;
+const x = (i: number) => PL + (i / Math.max(1, series.length - 1)) * (W - PL - PR);
+const y = (v: number) => PT + (1 - (v - yMin) / (yMax - yMin)) * (H - PT - PB);
+const path = (k: 'approve' | 'disapprove') => series.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(s[k]).toFixed(1)}`).join('');
+const gridY = [30, 40, 50, 60];
+const monthTicks = series.map((s, i) => ({ s, i })).filter(({ s }) => s.date.endsWith('-01') && ['01', '04', '07', '10'].includes(s.date.slice(5, 7)));
+const tickLabel = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale === 'en' ? 'en-US' : locale === 'es' ? 'es-ES' : 'fr-CA', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+const POP: Record<string, string> = { a: L('Adults', 'Adultes', 'Adultos'), rv: L('Registered voters', 'Électeurs inscrits', 'Votantes registrados'), lv: L('Likely voters', 'Électeurs probables', 'Votantes probables'), v: L('Voters', 'Électeurs', 'Votantes') };
+const polls = (d.polls as any[]).slice(0, 30);
+const pollsters = (d.pollsters as any[]).filter((p) => p.n >= 3).slice(0, 15);
+const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale === 'en' ? 'en-US' : locale === 'es' ? 'es-ES' : 'fr-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+const T = {
+  kicker: L('United States · Presidential approval', 'États-Unis · Popularité présidentielle', 'Estados Unidos · Aprobación presidencial'),
+  h1: L('Donald Trump’s approval rating', 'La popularité de Donald Trump', 'La aprobación de Donald Trump'),
+  dek: L(
+    `${pct(cur.approve)} of Americans approve of the job Donald Trump is doing and ${pct(cur.disapprove)} disapprove, in our average of ${meta.n_polls_window} polls from the last 60 days. Net approval: ${signed(cur.net)} points, ${signed(cur.net_change_30d)} over 30 days.`,
+    `${pct(cur.approve)} des Américains approuvent le travail de Donald Trump et ${pct(cur.disapprove)} le désapprouvent, selon notre moyenne de ${meta.n_polls_window} sondages des 60 derniers jours. Solde : ${signed(cur.net)} points, ${signed(cur.net_change_30d)} en 30 jours.`,
+    `El ${pct(cur.approve)} de los estadounidenses aprueba la gestión de Donald Trump y el ${pct(cur.disapprove)} la desaprueba, según nuestra media de ${meta.n_polls_window} encuestas de los últimos 60 días. Saldo neto: ${signed(cur.net)} puntos, ${signed(cur.net_change_30d)} en 30 días.`,
+  ),
+  approve: L('Approve', 'Approuvent', 'Aprueban'),
+  disapprove: L('Disapprove', 'Désapprouvent', 'Desaprueban'),
+  net: L('Net', 'Solde', 'Neto'),
+  updated: L(`Updated ${runDate}`, `Mis à jour le ${runDate}`, `Actualizado el ${runDate}`),
+  basis: L(`${meta.n_polls} polls since January 20, 2025 · ${meta.n_pollsters} pollsters`, `${meta.n_polls} sondages depuis le 20 janvier 2025 · ${meta.n_pollsters} sondeurs`, `${meta.n_polls} encuestas desde el 20 de enero de 2025 · ${meta.n_pollsters} encuestadoras`),
+  chartTitle: L('Since the inauguration', 'Depuis l’investiture', 'Desde la investidura'),
+  chartAlt: L('Line chart of approval and disapproval since January 2025', 'Courbes d’approbation et de désapprobation depuis janvier 2025', 'Curvas de aprobación y desaprobación desde enero de 2025'),
+  pollsTitle: L('The latest polls', 'Les derniers sondages', 'Las últimas encuestas'),
+  pollsHelp: L('Published figures, then the figures after our correction for each pollster’s usual lean.', 'Chiffres publiés, puis chiffres après notre correction de l’écart habituel de chaque sondeur.', 'Cifras publicadas y, después, cifras tras nuestra corrección del sesgo habitual de cada encuestadora.'),
+  colDate: L('Fieldwork end', 'Fin du terrain', 'Fin del trabajo de campo'),
+  colPollster: L('Pollster', 'Sondeur', 'Encuestadora'),
+  colPop: L('Population', 'Population', 'Población'),
+  colN: L('Sample', 'Échantillon', 'Muestra'),
+  colPub: L('Published', 'Publié', 'Publicado'),
+  colAdj: L('Adjusted', 'Corrigé', 'Corregido'),
+  lensTitle: L('How each pollster leans', 'L’écart de chaque sondeur', 'El sesgo de cada encuestadora'),
+  lensHelp: L('Average gap between a pollster’s published figures and our average over the last 12 months, scaled down when a pollster has few polls.', 'Écart moyen entre les chiffres publiés par un sondeur et notre moyenne sur les 12 derniers mois, réduit quand le sondeur a peu de sondages.', 'Diferencia media entre las cifras publicadas por una encuestadora y nuestra media en los últimos 12 meses, reducida cuando tiene pocas encuestas.'),
+  colPolls: L('Polls', 'Sondages', 'Encuestas'),
+  methodTitle: L('How the average is built', 'Comment la moyenne est faite', 'Cómo se calcula la media'),
+  method: L(
+    'Each poll counts once, with its all-adults figure when it publishes one. Recent polls weigh more (a poll loses half its weight every 14 days), larger samples weigh a little more, and a pollster that publishes every day shares its weight across its polls so it cannot drown out the others. Polls sponsored by a party count half. Each pollster’s usual lean is then removed before the final average.',
+    'Chaque sondage compte une fois, avec son chiffre sur l’ensemble des adultes quand il en publie un. Les sondages récents pèsent plus (un sondage perd la moitié de son poids tous les 14 jours), les grands échantillons un peu plus, et un sondeur qui publie chaque jour partage son poids entre ses sondages pour ne pas noyer les autres. Un sondage commandé par un parti compte pour moitié. L’écart habituel de chaque sondeur est retiré avant la moyenne finale.',
+    'Cada encuesta cuenta una vez, con su cifra sobre el conjunto de adultos cuando la publica. Las encuestas recientes pesan más (una encuesta pierde la mitad de su peso cada 14 días), las muestras grandes algo más, y una encuestadora que publica a diario reparte su peso entre sus encuestas para no ahogar a las demás. Una encuesta encargada por un partido cuenta la mitad. El sesgo habitual de cada encuestadora se elimina antes de la media final.',
+  ),
+  source: L('Polls: public releases, compiled by The New York Times. Average and adjustments: Vote-Scope.', 'Sondages : publications publiques, compilées par le New York Times. Moyenne et corrections : Vote-Scope.', 'Encuestas: publicaciones públicas, recopiladas por The New York Times. Media y correcciones: Vote-Scope.'),
+  kdEyebrow: L('Keep reading', 'Pour aller plus loin', 'Seguir leyendo'),
+  kdTitle: L('What approval moves', 'Ce que la popularité fait bouger', 'Lo que mueve la aprobación'),
+  kdBody: L('The president’s standing feeds our other U.S. instruments.', 'La popularité du président alimente nos autres instruments américains.', 'La aprobación del presidente alimenta nuestros otros instrumentos sobre EE. UU.'),
+};
+const kdLinks = [
+  { href: `/${locale}/us/indexes/lame-duck/`, label: L('Lame-Duck Index', 'Indice Canard boiteux', 'Índice del pato cojo'), detail: L('How much political weight the president has left', 'Le poids politique qu’il reste au président', 'El peso político que le queda al presidente') },
+  { href: { en: '/en/us/president/', fr: '/fr/us/presidentielle/', es: '/es/us/presidencial/' }[locale], label: L('2028 presidential race', 'Présidentielle 2028', 'Presidencial 2028'), detail: L('Primary polling in both parties', 'Les primaires des deux partis', 'Las primarias de ambos partidos') },
+  { href: `/${locale}/us/`, label: L('U.S. desk', 'Desk États-Unis', 'Mesa de EE. UU.'), detail: L('2026 results and what comes next', 'Résultats 2026 et la suite', 'Resultados de 2026 y lo que viene') },
+];
+---
+
+<article class="uap" data-content-area>
+  <header class="uap-hero container vs-page-head">
+    <p class="uap-kicker">{T.kicker}</p>
+    <h1 class="uap-title">{T.h1}</h1>
+    <div class="uap-figs">
+      <div class="uap-fig"><span class="uap-lab">{T.approve}</span><b class="uap-a">{pct(cur.approve)}</b></div>
+      <div class="uap-fig"><span class="uap-lab">{T.disapprove}</span><b class="uap-d">{pct(cur.disapprove)}</b></div>
+      <div class="uap-fig"><span class="uap-lab">{T.net}</span><b>{signed(cur.net)}</b></div>
+    </div>
+    <p class="uap-dek">{T.dek}</p>
+    <p class="uap-meta"><span>{T.updated}</span><span aria-hidden="true">·</span><span>{T.basis}</span></p>
+    <ShareModule lang={locale} kind="projection" election="us-approval" runDate={meta.run_date} client:idle />
+  </header>
+
+  <section class="uap-section container" aria-labelledby="uap-chart">
+    <h2 id="uap-chart" class="uap-h2">{T.chartTitle}</h2>
+    <svg class="uap-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={T.chartAlt}>
+      {gridY.map((g) => (
+        <g>
+          <line x1={PL} x2={W - PR} y1={y(g)} y2={y(g)} class={g === 50 ? 'uap-grid uap-grid-50' : 'uap-grid'} />
+          <text x={PL - 8} y={y(g) + 4} text-anchor="end" class="uap-tick">{locale === 'en' ? `${g}%` : `${g} %`}</text>
+        </g>
+      ))}
+      {monthTicks.map(({ s, i }) => <text x={x(i)} y={H - 10} text-anchor="middle" class="uap-tick">{tickLabel(s.date)}</text>)}
+      <path d={path('disapprove')} class="uap-line uap-line-d" />
+      <path d={path('approve')} class="uap-line uap-line-a" />
+      <text x={W - PR} y={y(series.at(-1)!.disapprove) - 8} text-anchor="end" class="uap-end uap-d">{T.disapprove} {pct(cur.disapprove)}</text>
+      <text x={W - PR} y={y(series.at(-1)!.approve) + 20} text-anchor="end" class="uap-end uap-a">{T.approve} {pct(cur.approve)}</text>
+    </svg>
+  </section>
+
+  <section class="uap-section container" aria-labelledby="uap-polls">
+    <h2 id="uap-polls" class="uap-h2">{T.pollsTitle}</h2>
+    <p class="uap-help">{T.pollsHelp}</p>
+    <div class="table-scroll">
+      <table class="uap-table">
+        <thead><tr><th>{T.colDate}</th><th>{T.colPollster}</th><th>{T.colPop}</th><th class="num">{T.colN}</th><th class="num">{T.colPub}</th><th class="num">{T.colAdj}</th></tr></thead>
+        <tbody>
+          {polls.map((p) => (
+            <tr>
+              <td>{day(p.end_date)}</td>
+              <th scope="row">{p.url ? <a href={p.url} rel="nofollow noopener">{p.pollster}</a> : p.pollster}{p.partisan && <span class="uap-tag"> ({p.partisan})</span>}</th>
+              <td>{POP[p.population] ?? p.population}</td>
+              <td class="num">{p.sample_size.toLocaleString(locale === 'en' ? 'en-US' : 'fr-CA')}</td>
+              <td class="num">{num(p.approve, 0)} / {num(p.disapprove, 0)}</td>
+              <td class="num">{num(p.approve_adj)} / {num(p.disapprove_adj)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="uap-section container" aria-labelledby="uap-lens">
+    <h2 id="uap-lens" class="uap-h2">{T.lensTitle}</h2>
+    <p class="uap-help">{T.lensHelp}</p>
+    <div class="table-scroll">
+      <table class="uap-table">
+        <thead><tr><th>{T.colPollster}</th><th class="num">{T.colPolls}</th><th class="num">{T.approve}</th><th class="num">{T.disapprove}</th></tr></thead>
+        <tbody>{pollsters.map((p) => <tr><th scope="row">{p.pollster}</th><td class="num">{p.n}</td><td class="num">{signed(p.approve)}</td><td class="num">{signed(p.disapprove)}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="uap-section container uap-prose" aria-labelledby="uap-method">
+    <h2 id="uap-method" class="uap-h2">{T.methodTitle}</h2>
+    <p>{T.method}</p>
+    <p class="uap-help">{T.source}</p>
+  </section>
+
+  <section class="uap-section container">
+    <KeepDigging eyebrow={T.kdEyebrow} title={T.kdTitle} body={T.kdBody} links={kdLinks} />
+  </section>
+</article>
+
+<style>
+  .uap { --a: #2e7d32; --d: #b71c1c; padding-block: 48px 96px; }
+  :global(:root[data-theme='dark']) .uap { --a: #66bb6a; --d: #ef5350; }
+  .uap-hero { max-width: 1080px; padding-bottom: 32px; border-bottom: 1px solid var(--rule); }
+  .uap-kicker { margin: 0 0 14px; font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+  .uap-title { margin: 0 0 18px; font-family: var(--serif); font-size: clamp(36px, 5.5vw, 64px); font-weight: 700; line-height: 1.02; }
+  .uap-figs { display: flex; flex-wrap: wrap; gap: 28px; margin: 0 0 18px; }
+  .uap-fig { display: flex; flex-direction: column; }
+  .uap-lab { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+  .uap-fig b { font-family: var(--serif); font-size: clamp(34px, 5vw, 52px); line-height: 1; font-variant-numeric: tabular-nums; }
+  .uap-a { color: var(--a); fill: var(--a); }
+  .uap-d { color: var(--d); fill: var(--d); }
+  .uap-dek { max-width: 720px; margin: 0 0 16px; color: var(--ink-2); font-size: 17px; line-height: 1.6; }
+  .uap-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 12px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+  .uap-meta span[aria-hidden] { color: var(--rule); }
+  .uap-section { max-width: 1080px; margin-top: 48px; }
+  .uap-h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.1; }
+  .uap-help { max-width: 660px; margin: 0 0 16px; color: var(--ink-3); font-family: var(--mono); font-size: 13px; line-height: 1.6; }
+  .uap-svg { width: 100%; height: auto; display: block; }
+  .uap-grid { stroke: var(--rule); stroke-width: 1; }
+  .uap-grid-50 { stroke: var(--ink-3); stroke-dasharray: 4 4; }
+  .uap-tick { font-family: var(--mono); font-size: 13px; fill: var(--ink-3); }
+  .uap-line { fill: none; stroke-width: 3; stroke-linejoin: round; }
+  .uap-line-a { stroke: var(--a); }
+  .uap-line-d { stroke: var(--d); }
+  .uap-end { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .uap-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .uap-table th, .uap-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; }
+  .uap-table thead th { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .uap-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .uap-table tbody th { font-weight: 600; }
+  .uap-tag { color: var(--ink-3); font-weight: 400; }
+  .uap-prose p { max-width: 720px; color: var(--ink-2); line-height: 1.7; }
+</style>

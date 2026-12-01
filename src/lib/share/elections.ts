@@ -122,6 +122,13 @@ export const SHARE_ELECTIONS: Record<string, ShareElection> = {
     page: { fr: '/fr/us/presidentielle/premiers-etats/', en: '/en/us/president/early-states/', es: '/es/us/presidencial/primeros-estados/' },
     unit: 'state', fullChamber: false, baselineYear: 2024, dataKey: 'us-president',
   },
+  'us-approval': {
+    name: { fr: 'Popularité de Donald Trump', en: 'Donald Trump’s approval rating', es: 'Aprobación de Donald Trump' },
+    question: { fr: 'Les Américains approuvent-ils Trump ?', en: 'Do Americans approve of Trump?', es: '¿Aprueban los estadounidenses a Trump?' },
+    when: { fr: '', en: '', es: '' },
+    page: { fr: '/fr/us/approbation/', en: '/en/us/approval/', es: '/es/us/aprobacion/' },
+    unit: 'state', fullChamber: false, baselineYear: 2024,
+  },
   'france-presidential': {
     name: { fr: 'Présidentielle française', en: 'French presidential election', es: 'Presidencial francesa' },
     question: { fr: 'Qui sera au second tour ?', en: 'Who will make the runoff?', es: '¿Quién pasará a la segunda vuelta?' },
