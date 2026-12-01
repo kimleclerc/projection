@@ -15,19 +15,18 @@ const compareHref = {
   es: { house: '/es/us/house/comparar-pronosticos/', senate: '/es/us/senate/comparar-pronosticos/', governor: '/es/us/gobernadores/comparar-pronosticos/' },
 }[locale][chamber];
 const marketsHref = { fr: '/fr/us/marches-previsionnels/', en: '/en/us/prediction-markets/', es: '/es/us/mercados-de-prediccion/' }[locale];
-// Page « The 10 best » : anglais seulement tant que fr/es n'existent pas.
-const bestHref = locale === 'en' ? '/en/us/best-election-forecasts/' : null;
+const bestHref = { fr: '/fr/us/meilleurs-modeles-de-prevision/', en: '/en/us/best-election-forecasts/', es: '/es/us/mejores-modelos-de-pronostico/' }[locale];
 const earlyVoteHref = chamber === 'house' ? null : { fr: '/fr/us/vote-anticipe/', en: '/en/us/early-vote/', es: '/es/us/voto-anticipado/' }[locale];
 const C = {
-  fr: { compare: 'Comparer avec The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Toutes les prévisions côte à côte', markets: 'Kalshi et Polymarket contre notre modèle', marketsSub: 'Là où les parieurs divergent', earlyVote: 'Le vote anticipé, comparé à 2022', earlyVoteSub: 'Qui a déjà voté' },
-  en: { compare: 'Compare with The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Every forecast side by side', markets: 'Kalshi and Polymarket vs our model', marketsSub: 'Where bettors disagree', earlyVote: 'The early vote, compared with 2022', earlyVoteSub: 'Who has already voted' },
-  es: { compare: 'Comparar con The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Todos los pronósticos lado a lado', markets: 'Kalshi y Polymarket frente a nuestro modelo', marketsSub: 'Donde los apostadores discrepan', earlyVote: 'El voto anticipado, comparado con 2022', earlyVoteSub: 'Quién ya votó' },
+  fr: { compare: 'Comparer avec The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Toutes les prévisions côte à côte', markets: 'Kalshi et Polymarket contre notre modèle', marketsSub: 'Là où les parieurs divergent', earlyVote: 'Le vote anticipé, comparé à 2022', earlyVoteSub: 'Qui a déjà voté', best: 'Les 10 meilleurs modèles de prévision aux États-Unis', bestSub: 'Après les élections de mi-mandat de 2026' },
+  en: { compare: 'Compare with The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Every forecast side by side', markets: 'Kalshi and Polymarket vs our model', marketsSub: 'Where bettors disagree', earlyVote: 'The early vote, compared with 2022', earlyVoteSub: 'Who has already voted', best: 'The 10 best U.S. election forecast models', bestSub: 'After the 2026 midterms' },
+  es: { compare: 'Comparar con The Economist, DDHQ, Silver Bulletin, Cook…', compareSub: 'Todos los pronósticos lado a lado', markets: 'Kalshi y Polymarket frente a nuestro modelo', marketsSub: 'Donde los apostadores discrepan', earlyVote: 'El voto anticipado, comparado con 2022', earlyVoteSub: 'Quién ya votó', best: 'Los 10 mejores modelos de pronóstico de EE. UU.', bestSub: 'Tras el medio mandato de 2026' },
 }[locale];
 ---
 <nav class="fcl container" aria-label={C.compareSub}>
   <a href={compareHref}><span>{C.compareSub}</span><b>{C.compare}</b></a>
   <a href={marketsHref}><span>{C.marketsSub}</span><b>{C.markets}</b></a>
-  {bestHref && <a href={bestHref}><span>After the 2026 midterms</span><b>The 10 best U.S. election forecast models</b></a>}
+  <a href={bestHref}><span>{C.bestSub}</span><b>{C.best}</b></a>
   {earlyVoteHref && <a href={earlyVoteHref}><span>{C.earlyVoteSub}</span><b>{C.earlyVote}</b></a>}
 </nav>
 

@@ -1,0 +1,150 @@
+---
+/**
+ * « Les 10 meilleurs modèles de prévision électorale aux États-Unis » —
+ * format « chacun est le meilleur pour quelque chose », en/fr/es.
+ *
+ * Règle de rédaction : chaque superlatif doit être vérifiable. Les scores
+ * viennent de models/docs/backtests/us_2026-11-03_criteres_nyt/classement_ap.json
+ * (Brier du NYT recalculé sur les appels AP, courbes numérisées) et de
+ * models/docs/backtests/us_2026-11-03_log_loss/rapport.md (tests d'égalité).
+ * Ne jamais écrire que le NYT nous a classés : il ne l'a pas fait, c'est NOUS
+ * qui avons appliqué sa méthode. Ne jamais inventer de note sur 10.
+ * Résultats provisoires tant que la certification n'est pas complète.
+ *
+ * Le JSON-LD est construit ici (bestUsForecastsMeta, dans src/lib/bestUsForecasts.ts) pour que les trois
+ * pages publient exactement la même liste que celle qu'elles affichent.
+ */
+import NewsletterCta from './NewsletterCta.astro';
+import { BASE, ENTRIES, SCORE_ROWS, LINKS, COPY, urlFor, UPDATED, type Locale } from '../lib/bestUsForecasts';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props as Props;
+const C = COPY[locale];
+const L = LINKS[locale];
+const fmt = (n: number) => (locale === 'en' ? n.toFixed(4) : n.toFixed(4).replace('.', ','));
+const fmtList = (xs: number[]) => (xs.length ? xs.map(fmt).join(' / ') : '—');
+const items = BASE.map((b, i) => ({ ...b, ...ENTRIES[locale][i], rank: i + 1, href: urlFor(b, locale) }));
+---
+
+<article class="bf" data-content-area>
+  <header class="container bf-head vs-page-head">
+    <h1>{C.h1}</h1>
+    <p class="bf-updated">{C.updated} <time datetime={UPDATED}>{C.updatedDate}</time> · {C.provisional}</p>
+    <p class="bf-lede">{C.lede}</p>
+    <p class="bf-disclosure"><strong>{C.disclosureLabel}</strong> {C.disclosure}</p>
+  </header>
+
+  <section class="container bf-block" aria-labelledby="bf-glance">
+    <h2 id="bf-glance">{C.glance}</h2>
+    <div class="bf-scroll">
+      <table>
+        <thead><tr><th>#</th><th>{C.thForecaster}</th><th>{C.thBest}</th><th>{C.thAccess}</th></tr></thead>
+        <tbody>
+          {items.map((e) => (
+            <tr class={e.us ? 'bf-us' : ''}>
+              <td>{e.rank}</td>
+              <th scope="row"><a href={`#${e.id}`}>{e.name}</a></th>
+              <td>{e.bestFor}</td>
+              <td>{e.access}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="container bf-block">
+    <ol class="bf-list">
+      {items.map((e) => (
+        <li id={e.id} class={e.us ? 'bf-item bf-item-us' : 'bf-item'}>
+          <h2><span class="bf-rank">{e.rank}.</span> {e.name}</h2>
+          <p class="bf-best">{e.bestFor}</p>
+          <p>{e.text}</p>
+          <dl class="bf-facts">
+            <div><dt>{C.type}</dt><dd>{e.kind}</dd></div>
+            <div><dt>{C.access}</dt><dd>{e.access}</dd></div>
+            <div><dt>{C.finalScore}</dt><dd>{e.score === null ? C.notScored : fmt(e.score)}</dd></div>
+          </dl>
+          <p class="bf-link"><a href={e.href} rel={e.us ? undefined : 'noopener'}>{e.us ? C.seeOurs : C.visit(e.name)}</a></p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="container bf-block" aria-labelledby="bf-scores">
+    <h2 id="bf-scores">{C.scoresH}</h2>
+    <p>{C.scoresP}</p>
+    <div class="bf-scroll">
+      <table>
+        <thead><tr><th>{C.thSource}</th><th>{C.thHS}</th><th>{C.thS}</th><th>{C.thG}</th></tr></thead>
+        <tbody>
+          {SCORE_ROWS.map((r) => (
+            <tr class={r.us ? 'bf-us' : r.market ? 'bf-market' : ''}>
+              <th scope="row">{r.name}</th><td>{fmtList(r.hs)}</td><td>{fmtList(r.s)}</td><td>{fmtList(r.g)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="bf-small">{C.scoresNote}</p>
+  </section>
+
+  <section class="container bf-block" aria-labelledby="bf-method">
+    <h2 id="bf-method">{C.methodH}</h2>
+    {C.method.map((p, i) => (
+      i === 2
+        ? <p>{p} {C.trackPre} <a href={L.track}>{C.trackLink}</a>.</p>
+        : <p>{p}</p>
+    ))}
+  </section>
+
+  <section class="container bf-block" aria-labelledby="bf-also">
+    <h2 id="bf-also">{C.alsoH}</h2>
+    <ul class="bf-also">
+      {C.also.map(([n, u, d]) => <li><a href={u} rel="noopener">{n}</a>{C.alsoSep}{d}</li>)}
+    </ul>
+    <p>
+      {C.comparePre} <a href={L.house}>{C.house}</a>, <a href={L.senate}>{C.senate}</a> {C.and} <a href={L.governor}>{C.governors}</a>.
+    </p>
+  </section>
+
+  <section class="container bf-block" aria-labelledby="bf-faq">
+    <h2 id="bf-faq">{C.faqH}</h2>
+    {C.faq.map(([q, a]) => (
+      <div class="bf-faq"><h3>{q}</h3><p>{a}</p></div>
+    ))}
+  </section>
+</article>
+<NewsletterCta lang={locale} placement="best-forecasts" />
+
+<style>
+  .bf-head { padding-top: 2rem; display: grid; gap: .75rem; }
+  .bf-head h1 { font-family: var(--serif); font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.08; text-wrap: balance; }
+  .bf-updated { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+  .bf-lede { font-family: var(--serif); font-size: clamp(1.05rem, 1.8vw, 1.25rem); line-height: 1.55; color: var(--ink-2); max-width: 68ch; }
+  .bf-disclosure { font-size: .92rem; color: var(--ink-2); max-width: 70ch; border-left: 3px solid var(--rule); padding-left: .8rem; }
+  .bf-block { margin: 2.5rem auto; display: grid; gap: .9rem; }
+  .bf-block h2 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.2; }
+  .bf-block h3 { font-family: var(--serif); font-size: 1.15rem; }
+  .bf-block p { max-width: 70ch; line-height: 1.6; color: var(--ink-2); }
+  .bf-block a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+  .bf-small { font-size: .9rem; color: var(--ink-3) !important; }
+  .bf-scroll { overflow-x: auto; }
+  .bf table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .bf th, .bf td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--rule-2); vertical-align: top; }
+  .bf thead th { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+  .bf tbody th { font-weight: 500; }
+  .bf tr.bf-us th, .bf tr.bf-us td { font-weight: 700; color: var(--blue); }
+  .bf tr.bf-market th, .bf tr.bf-market td { color: var(--ink-3); }
+  .bf-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 2rem; }
+  .bf-item { border-top: 1px solid var(--rule); padding-top: 1.25rem; display: grid; gap: .6rem; }
+  .bf-item-us { border-top: 2px solid var(--blue); }
+  .bf-rank { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .bf-best { font-weight: 600; color: var(--ink) !important; }
+  .bf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .5rem 1rem; margin: 0; }
+  .bf-facts div { display: grid; gap: .15rem; }
+  .bf-facts dt { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .bf-facts dd { margin: 0; font-size: .92rem; color: var(--ink-2); }
+  .bf-also { display: grid; gap: .4rem; padding-left: 1.2rem; max-width: 70ch; color: var(--ink-2); line-height: 1.55; }
+  .bf-faq { display: grid; gap: .35rem; }
+</style>
