@@ -1,0 +1,40 @@
+---
+import EditorialLayout from '../../../layouts/EditorialLayout.astro';
+import UsGovernors2027Page from '../../../components/UsGovernors2027Page.astro';
+import data from '../../../../web_data/us-governor-2027/latest.json';
+
+const meta = (data as any).meta;
+const canonical = 'https://vote-scope.com/en/us/governors-2027/';
+const alternates = { en: 'https://vote-scope.com/en/us/governors-2027/', fr: 'https://vote-scope.com/fr/us/gouverneurs-2027/', es: 'https://vote-scope.com/es/us/gobernadores-2027/' };
+---
+
+<EditorialLayout
+  title="2027 Governor Races: Kentucky, Louisiana, Mississippi — Candidates & Dates | Vote-Scope"
+  description="Who is running for governor in Kentucky, Louisiana and Mississippi in 2027: declared candidates, election dates, incumbents, previous results and the 2024 presidential vote in each state."
+  canonical={canonical}
+  lang="en"
+  currentPage="us"
+  ogImage={`https://vote-scope.com/og/share/projection/us-governor-2027/en.png?v=${meta.run_date}`}
+  alternates={alternates}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: '2027 Governor Races: Kentucky, Louisiana, Mississippi — Candidates & Dates',
+      url: canonical,
+      dateModified: meta.run_date,
+      inLanguage: 'en',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/en/' },
+        { '@type': 'ListItem', position: 2, name: 'U.S.', item: 'https://vote-scope.com/en/us/' },
+        { '@type': 'ListItem', position: 3, name: 'Governors 2027', item: canonical },
+      ],
+    },
+  ]}
+>
+  <UsGovernors2027Page locale="en" />
+</EditorialLayout>

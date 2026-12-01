@@ -1,0 +1,40 @@
+---
+import EditorialLayout from '../../../layouts/EditorialLayout.astro';
+import UsGovernors2027Page from '../../../components/UsGovernors2027Page.astro';
+import data from '../../../../web_data/us-governor-2027/latest.json';
+
+const meta = (data as any).meta;
+const canonical = 'https://vote-scope.com/fr/us/gouverneurs-2027/';
+const alternates = { en: 'https://vote-scope.com/en/us/governors-2027/', fr: 'https://vote-scope.com/fr/us/gouverneurs-2027/', es: 'https://vote-scope.com/es/us/gobernadores-2027/' };
+---
+
+<EditorialLayout
+  title="Gouverneurs 2027 : Kentucky, Louisiane, Mississippi — candidats et dates | Vote-Scope"
+  description="Qui se présente au poste de gouverneur au Kentucky, en Louisiane et au Mississippi en 2027 : candidatures déclarées, dates, sortants, scrutins précédents et présidentielle 2024 dans chaque État."
+  canonical={canonical}
+  lang="fr"
+  currentPage="us"
+  ogImage={`https://vote-scope.com/og/share/projection/us-governor-2027/fr.png?v=${meta.run_date}`}
+  alternates={alternates}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Gouverneurs 2027 : Kentucky, Louisiane, Mississippi — candidats et dates',
+      url: canonical,
+      dateModified: meta.run_date,
+      inLanguage: 'fr',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/fr/' },
+        { '@type': 'ListItem', position: 2, name: 'États-Unis', item: 'https://vote-scope.com/fr/us/' },
+        { '@type': 'ListItem', position: 3, name: 'Gouverneurs 2027', item: canonical },
+      ],
+    },
+  ]}
+>
+  <UsGovernors2027Page locale="fr" />
+</EditorialLayout>

@@ -319,6 +319,7 @@ export function mapCard(fmt: Format, { key, lang, latest, geo }: MapCardInput): 
 export function projectionCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
   if (key === 'spain' && latest.blocs && latest.national) return spainCard(fmt, { key, lang, latest });
   if (key === 'us-approval' && latest.series) return approvalCard(fmt, { key, lang, latest });
+  if (key === 'us-governor-2027' && latest.races) return governors2027Card(fmt, { key, lang, latest });
   if (key === 'us-president' && latest.primary) return primaryCard(fmt, { key, lang, latest });
   if ((key === 'us-president-dem' || key === 'us-president-rep') && latest.primary) return partyPrimaryCard(fmt, { key, lang, latest });
   if (key === 'us-president-early' && latest.primary) return earlyStatesCard(fmt, { key, lang, latest });
@@ -548,6 +549,34 @@ function approvalCard(fmt: Format, { key, lang, latest }: { key: string; lang: L
       h('div', { position: 'absolute', left: 0, top: y(50), width: w, height: 1, backgroundColor: INK_3 }),
       ...dot('disapprove', D), ...dot('approve', A)));
   return frame(fmt, lang, el.name[lang], '', body, t.foot(latest.meta.n_polls_window, longDate(latest.meta.run_date, lang)));
+}
+
+const G27_T = {
+  fr: { gov: 'Sortant', limited: 'ne se représente pas', eligible: 'peut se représenter', foot: (d: string) => `Candidatures déclarées au ${d}`, dem: 'D', rep: 'R' },
+  en: { gov: 'Incumbent', limited: 'term-limited', eligible: 'eligible', foot: (d: string) => `Declared candidates as of ${d}`, dem: 'D', rep: 'R' },
+  es: { gov: 'Titular', limited: 'no puede presentarse', eligible: 'puede presentarse', foot: (d: string) => `Candidaturas declaradas al ${d}`, dem: 'D', rep: 'R' },
+} as const;
+
+/** Gouverneurs 2027 : trois États, date, sortant, candidatures déclarées. */
+function governors2027Card(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = G27_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const big = fmt !== 'wide';
+  const cols = fmt === 'wide' ? 3 : 1;
+  const inner = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const cellW = Math.floor((inner - cols * 18) / cols);
+  const color = (p: string | null) => (p === 'us_dem' ? '#1f77d0' : p === 'us_rep' ? '#c62828' : INK_3);
+  const cells = latest.races.map((r: any) => h('div', { flexDirection: 'column', width: cellW, flexShrink: 0, marginRight: 18, marginBottom: big ? 26 : 0 },
+    h('div', { fontSize: big ? 34 : 26, fontWeight: 700 }, r.name[lang]),
+    h('div', { fontSize: big ? 20 : 15, fontWeight: 600, color: INK_3, marginBottom: 8 }, longDate(r.election_date, lang)),
+    h('div', { fontSize: big ? 19 : 14, color: INK_2, borderBottom: `1px solid ${RULE}`, paddingBottom: 6, marginBottom: 6 },
+      `${t.gov} : ${r.incumbent.name} (${r.incumbent.status === 'term_limited' ? t.limited : t.eligible})`.replace(' : ', lang === 'fr' ? ' : ' : ': ')),
+    ...r.candidates.filter((c: any) => c.status !== 'withdrawn').slice(0, big ? 6 : 5).map((c: any) => h('div', { alignItems: 'center', fontSize: big ? 24 : 17, fontWeight: 600, padding: '2px 0' },
+      h('div', { width: 10, height: 10, backgroundColor: color(c.party), marginRight: 8 }), c.name))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 24 : 12 }, el.question[lang]),
+    h('div', { flexDirection: 'row', flexWrap: 'wrap' }, ...cells));
+  return frame(fmt, lang, el.name[lang], '', body, t.foot(longDate(latest.meta.run_date, lang)));
 }
 
 // ------------------------------------------------------------------ province espagnole

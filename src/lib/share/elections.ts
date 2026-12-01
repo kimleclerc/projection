@@ -129,6 +129,13 @@ export const SHARE_ELECTIONS: Record<string, ShareElection> = {
     page: { fr: '/fr/us/approbation/', en: '/en/us/approval/', es: '/es/us/aprobacion/' },
     unit: 'state', fullChamber: false, baselineYear: 2024,
   },
+  'us-governor-2027': {
+    name: { fr: 'Gouverneurs 2027', en: '2027 governor races', es: 'Gobernadores 2027' },
+    question: { fr: 'Qui se présente en 2027 ?', en: 'Who is running in 2027?', es: '¿Quién se presenta en 2027?' },
+    when: { fr: '', en: '', es: '' },
+    page: { fr: '/fr/us/gouverneurs-2027/', en: '/en/us/governors-2027/', es: '/es/us/gobernadores-2027/' },
+    unit: 'state', fullChamber: false, baselineYear: 2023,
+  },
   'france-presidential': {
     name: { fr: 'Présidentielle française', en: 'French presidential election', es: 'Presidencial francesa' },
     question: { fr: 'Qui sera au second tour ?', en: 'Who will make the runoff?', es: '¿Quién pasará a la segunda vuelta?' },

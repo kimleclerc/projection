@@ -1,0 +1,130 @@
+---
+/**
+ * Courses de gouverneur de 2027 (Kentucky, Louisiane, Mississippi).
+ * Données : web_data/us-governor-2027/latest.json (registre sourcé du moteur,
+ * export_us_governor_2027.py). Pas de projection tant qu'aucun sondage
+ * public n'existe : dates, sortants, candidatures, scrutins précédents.
+ */
+import { longDate } from '../lib/format';
+import KeepDigging from './KeepDigging.astro';
+import data from '../../web_data/us-governor-2027/latest.json';
+
+type Locale = 'en' | 'fr' | 'es';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const L = (en: string, fr: string, es: string) => (locale === 'fr' ? fr : locale === 'es' ? es : en);
+const d = data as any;
+const races = d.races as any[];
+const fmtDate = (iso: string) => longDate(iso, locale);
+const num = (v: number) => v.toLocaleString(locale === 'en' ? 'en-US' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct = (v: number) => (locale === 'en' ? `${num(v)}%` : `${num(v)} %`);
+const PARTY: Record<string, string> = { us_dem: L('Democrat', 'Démocrate', 'Demócrata'), us_rep: L('Republican', 'Républicain', 'Republicano') };
+const party = (p: string | null) => (p ? PARTY[p] : L('Party not stated', 'Parti non précisé', 'Partido no indicado'));
+const STATUS: Record<string, string> = { declared: L('Declared', 'Candidature déclarée', 'Candidatura declarada'), expected: L('Expected, not yet announced', 'Attendu, pas encore annoncé', 'Esperado, aún sin anunciar'), withdrawn: L('Withdrawn', 'Retiré', 'Retirado') };
+const INC: Record<string, string> = { term_limited: L('term-limited, cannot run', 'ne peut pas se représenter (limite de mandats)', 'no puede presentarse (límite de mandatos)'), eligible: L('eligible for another term', 'peut se représenter', 'puede presentarse de nuevo') };
+const margin = (r: any) => {
+  const m = r.us_rep - r.us_dem;
+  return L(`Trump +${num(m)}`, `Trump +${num(m)}`, `Trump +${num(m)}`);
+};
+const dateLine = (r: any) => {
+  if (r.runoff_date) return L(`Open primary ${fmtDate(r.election_date)}; runoff ${fmtDate(r.runoff_date)} if no one wins a majority.`, `Primaire ouverte le ${fmtDate(r.election_date)} ; second tour le ${fmtDate(r.runoff_date)} si personne n’obtient la majorité.`, `Primaria abierta el ${fmtDate(r.election_date)}; segunda vuelta el ${fmtDate(r.runoff_date)} si nadie obtiene la mayoría.`);
+  if (r.primary_date) return L(`Party primaries ${fmtDate(r.primary_date)}; general election ${fmtDate(r.election_date)}.`, `Primaires des partis le ${fmtDate(r.primary_date)} ; élection générale le ${fmtDate(r.election_date)}.`, `Primarias de los partidos el ${fmtDate(r.primary_date)}; elección general el ${fmtDate(r.election_date)}.`);
+  return L(`General election ${fmtDate(r.election_date)}.`, `Élection générale le ${fmtDate(r.election_date)}.`, `Elección general el ${fmtDate(r.election_date)}.`);
+};
+
+const T = {
+  kicker: L('United States · Governors 2027', 'États-Unis · Gouverneurs 2027', 'Estados Unidos · Gobernadores 2027'),
+  h1: L('The 2027 governor races', 'Les élections de gouverneur de 2027', 'Las elecciones a gobernador de 2027'),
+  dek: L(
+    'Three states elect a governor in 2027: Louisiana first, on October 9, then Kentucky and Mississippi on November 2. Two of the three governors cannot run again. No public poll has been published on these races yet; our forecast opens with the first ones.',
+    'Trois États élisent leur gouverneur en 2027 : la Louisiane d’abord, le 9 octobre, puis le Kentucky et le Mississippi le 2 novembre. Deux des trois gouverneurs ne peuvent pas se représenter. Aucun sondage public n’a encore été publié sur ces courses ; notre projection ouvrira avec les premiers.',
+    'Tres estados eligen gobernador en 2027: primero Luisiana, el 9 de octubre, y luego Kentucky y Misisipi el 2 de noviembre. Dos de los tres gobernadores no pueden presentarse de nuevo. Aún no se ha publicado ninguna encuesta sobre estas contiendas; nuestro pronóstico se abrirá con las primeras.',
+  ),
+  updated: L(`Candidate list as of ${fmtDate(d.meta.run_date)}`, `Liste des candidatures au ${fmtDate(d.meta.run_date)}`, `Lista de candidaturas al ${fmtDate(d.meta.run_date)}`),
+  incumbent: L('Governor:', 'Gouverneur :', 'Gobernador:'),
+  candidates: L('Candidates', 'Candidatures', 'Candidaturas'),
+  colName: L('Candidate', 'Candidat', 'Candidato'),
+  colParty: L('Party', 'Parti', 'Partido'),
+  colRole: L('Background', 'Parcours', 'Trayectoria'),
+  colStatus: L('Status', 'Statut', 'Estado'),
+  previous: L('Previous races', 'Les scrutins précédents', 'Elecciones anteriores'),
+  pres: L('2024 presidential vote', 'Présidentielle 2024', 'Presidencial 2024'),
+  outright: L('won outright in the primary', 'élu dès la primaire', 'elegido en la primaria'),
+  runoff: L('runoff', 'second tour', 'segunda vuelta'),
+  sources: L('Sources:', 'Sources :', 'Fuentes:'),
+  kdEyebrow: L('U.S. desk', 'Desk États-Unis', 'Mesa de EE. UU.'),
+  kdTitle: L('The next tests', 'Les prochains rendez-vous', 'Las próximas citas'),
+  kdBody: L('2027 opens the road to the 2028 presidential race.', '2027 ouvre la route de la présidentielle de 2028.', '2027 abre el camino hacia la presidencial de 2028.'),
+};
+const kdLinks = [
+  { href: { en: '/en/us/president/', fr: '/fr/us/presidentielle/', es: '/es/us/presidencial/' }[locale], label: L('2028 presidential race', 'Présidentielle 2028', 'Presidencial 2028'), detail: L('Primary polling in both parties', 'Les primaires des deux partis', 'Las primarias de ambos partidos') },
+  { href: { en: '/en/us/approval/', fr: '/fr/us/approbation/', es: '/es/us/aprobacion/' }[locale], label: L('Trump approval rating', 'Popularité de Trump', 'Aprobación de Trump'), detail: L('Our polling average, updated daily', 'Notre moyenne des sondages, chaque jour', 'Nuestra media de encuestas, a diario') },
+  { href: `/${locale}/us/`, label: L('U.S. desk', 'Desk États-Unis', 'Mesa de EE. UU.'), detail: L('2026 results and what comes next', 'Résultats 2026 et la suite', 'Resultados de 2026 y lo que viene') },
+];
+---
+
+<article class="g27" data-content-area>
+  <header class="g27-hero container vs-page-head">
+    <p class="g27-kicker">{T.kicker}</p>
+    <h1 class="g27-title">{T.h1}</h1>
+    <p class="g27-dek">{T.dek}</p>
+    <p class="g27-meta">{T.updated}</p>
+  </header>
+
+  {races.map((r) => (
+    <section class="g27-section container" id={r.state.toLowerCase()} aria-labelledby={`g27-${r.state}`}>
+      <h2 id={`g27-${r.state}`} class="g27-h2">{r.name[locale]}</h2>
+      <p class="g27-lead">{dateLine(r)} {T.incumbent} <strong>{r.incumbent.name}</strong> ({party(r.incumbent.party)}), {INC[r.incumbent.status]}.</p>
+      <h3 class="g27-h3">{T.candidates}</h3>
+      <div class="table-scroll">
+        <table class="g27-table">
+          <thead><tr><th>{T.colName}</th><th>{T.colParty}</th><th>{T.colRole}</th><th>{T.colStatus}</th></tr></thead>
+          <tbody>{r.candidates.map((c: any) => (
+            <tr><th scope="row">{c.name}</th><td><span class={`g27-dot ${c.party ?? ''}`} aria-hidden="true"></span>{party(c.party)}</td><td>{c.role?.[locale] ?? ''}</td><td>{STATUS[c.status]}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div class="g27-grid">
+        <div>
+          <h3 class="g27-h3">{T.previous}</h3>
+          <ul class="g27-list">{r.previous.map((p: any) => (
+            <li><b>{p.year}</b> · {p.rep.name} {pct(p.rep.pct)}, {p.dem.name} {pct(p.dem.pct)}{p.note === 'outright_in_primary' ? ` (${(p.winner === 'us_rep' ? p.rep.name : p.dem.name)} ${T.outright})` : p.note === 'runoff' ? ` (${T.runoff})` : ''}</li>
+          ))}</ul>
+        </div>
+        <div>
+          <h3 class="g27-h3">{T.pres}</h3>
+          <p class="g27-pres">Trump {pct(r.president_2024.us_rep)}, Harris {pct(r.president_2024.us_dem)} · <b>{margin(r.president_2024)}</b></p>
+        </div>
+      </div>
+      <p class="g27-src">{T.sources} {r.sources.map((s: string, i: number) => <>{i ? ' · ' : ''}<a href={s} rel="nofollow noopener">{new URL(s).hostname.replace(/^www\./, '')}</a></>)}</p>
+    </section>
+  ))}
+
+  <section class="g27-section container">
+    <KeepDigging eyebrow={T.kdEyebrow} title={T.kdTitle} body={T.kdBody} links={kdLinks} />
+  </section>
+</article>
+
+<style>
+  .g27 { --dem: #1f77d0; --rep: #c62828; padding-block: 48px 96px; }
+  :global(:root[data-theme='dark']) .g27 { --dem: #4a9be0; --rep: #e05a5a; }
+  .g27-hero { max-width: 1080px; padding-bottom: 32px; border-bottom: 1px solid var(--rule); }
+  .g27-kicker { margin: 0 0 14px; font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+  .g27-title { margin: 0 0 16px; font-family: var(--serif); font-size: clamp(36px, 5.5vw, 64px); font-weight: 700; line-height: 1.02; }
+  .g27-dek { max-width: 720px; margin: 0 0 14px; color: var(--ink-2); font-size: 17px; line-height: 1.6; }
+  .g27-meta { margin: 0 0 12px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+  .g27-section { max-width: 1080px; margin-top: 48px; }
+  .g27-h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(26px, 3vw, 36px); font-weight: 700; }
+  .g27-h3 { margin: 18px 0 8px; font-family: var(--serif); font-size: 18px; }
+  .g27-lead { max-width: 760px; color: var(--ink-2); line-height: 1.6; }
+  .g27-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .g27-table th, .g27-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; }
+  .g27-table thead th { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .g27-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--ink-3); }
+  .g27-dot.us_dem { background: var(--dem); }
+  .g27-dot.us_rep { background: var(--rep); }
+  .g27-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; }
+  .g27-list { margin: 0; padding-left: 18px; line-height: 1.7; }
+  .g27-pres { margin: 0; line-height: 1.7; }
+  .g27-src { margin-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+</style>

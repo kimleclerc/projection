@@ -129,6 +129,7 @@ const CURATED = [
   // 5 sessions engagées américaines en 30 jours (GA4, 27 oct.-25 nov.).
   '/en/us/president/', '/fr/us/presidentielle/', '/es/us/presidencial/',
   '/en/us/approval/', '/fr/us/approbation/', '/es/us/aprobacion/',
+  '/en/us/governors-2027/', '/fr/us/gouverneurs-2027/', '/es/us/gobernadores-2027/',
   '/en/us/president/democratic-primary/', '/fr/us/presidentielle/primaire-democrate/', '/es/us/presidencial/primaria-democrata/',
   '/en/us/president/republican-primary/', '/fr/us/presidentielle/primaire-republicaine/', '/es/us/presidencial/primaria-republicana/',
   '/en/us/president/early-states/', '/fr/us/presidentielle/premiers-etats/', '/es/us/presidencial/primeros-estados/',
