@@ -33,6 +33,14 @@ import candidatesSource from '../../../web_data/us-house/candidates_2026.json';
 import primariesSource from '../../../web_data/us-house/primaries.json';
 import redistrictingSource from '../../../web_data/us-house/redistricting.json';
 import historyIndex from '../../../web_data/us-house/history/index.json';
+import { jurisdictions } from '../../data/jurisdictions';
+import { assertPhaseData } from '../phase-guard';
+
+// Entre deux élections (30 nov. 2026) : candidatures, primaires, redécoupage
+// et sondages locaux décrivent la course de 2026 ; la fiche n'en garde que le
+// résultat (base de la projection de 2028).
+const BETWEEN = jurisdictions.usHouse.phase === 'between';
+assertPhaseData(jurisdictions.usHouse, (ridingsSource as any).meta, 'web_data/us-house/ridings.json');
 
 type RawRiding = {
   riding_id: string;
@@ -205,7 +213,7 @@ function adaptOne(raw: RawRiding): RidingData {
         color: meta.color,
         vote_mean_pct: raw.projection.vote_mean[code] ?? 0,
         win_prob: raw.projection.win_prob[code] ?? 0,
-        nominee: nominees[code],
+        nominee: BETWEEN ? undefined : nominees[code],
       };
     })
     .filter((p) => p.vote_mean_pct > 0)
@@ -246,10 +254,10 @@ function adaptOne(raw: RawRiding): RidingData {
     },
     baseline,
     member: adaptMember(raw.riding_id),
-    declaredCandidates: adaptDeclared(raw.riding_id),
-    polls: adaptPolls(raw.riding_id),
-    primaries: primariesByRiding[raw.riding_id],
-    redistrictingImpact: redistrictingByRiding[raw.riding_id],
+    declaredCandidates: BETWEEN ? undefined : adaptDeclared(raw.riding_id),
+    polls: BETWEEN ? undefined : adaptPolls(raw.riding_id),
+    primaries: BETWEEN ? undefined : primariesByRiding[raw.riding_id],
+    redistrictingImpact: BETWEEN ? undefined : redistrictingByRiding[raw.riding_id],
     runDate: META.run_date,
     hasProjectionHistory: RIDINGS_WITH_HISTORY.has(raw.riding_id),
     neighbors: buildNeighbors(raw.riding_id, raw.province),

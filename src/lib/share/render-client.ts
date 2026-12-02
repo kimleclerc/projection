@@ -6,7 +6,9 @@
  * transforme le texte en tracés, le navigateur peint le SVG sur un canevas, qui
  * donne le PNG. Chargé seulement au clic : rien ne pèse sur la page avant.
  */
-import type { Lang } from './elections';
+import type { Lang, ShareFormat } from './elections';
+import type { SimDoc } from '../mini-sim';
+import type { GeoDoc, ScenarioDataCardInput } from './cards';
 
 const FONTS = [
   ['barlow-latin-500-normal.woff', 'Barlow', 500],
@@ -15,21 +17,30 @@ const FONTS = [
   ['barlow-condensed-latin-700-normal.woff', 'Barlow Condensed', 700],
 ] as const;
 let yogaPret: Promise<unknown> | null = null;
+let fontsPret: Promise<ArrayBuffer[]> | null = null;
+
+async function loadBinary(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.arrayBuffer();
+}
 
 /** Prépare satori une seule fois (moteur de mise en page + polices). */
 async function engine() {
   const [{ default: satori, init }, { default: yogaUrl }] = await Promise.all([
     import('satori/standalone'), import('satori/yoga.wasm?url'),
   ]);
-  if (!yogaPret) yogaPret = init(await (await fetch(yogaUrl)).arrayBuffer());
-  await yogaPret;
-  if (!fontsPret) {
-    fontsPret = Promise.all(FONTS.map(([file]) => fetch(`/og-fonts/${file}`).then((r) => r.arrayBuffer())));
-  }
-  const fonts = await fontsPret;
+  yogaPret ??= loadBinary(yogaUrl).then((wasm) => init(wasm)).catch((cause) => {
+    yogaPret = null;
+    throw cause;
+  });
+  fontsPret ??= Promise.all(FONTS.map(([file]) => loadBinary(`/og-fonts/${file}`))).catch((cause) => {
+    fontsPret = null;
+    throw cause;
+  });
+  const [, fonts] = await Promise.all([yogaPret, fontsPret]);
   return { satori, fonts: FONTS.map(([, name, weight], i) => ({ name, data: fonts[i], weight, style: 'normal' as const })) };
 }
-let fontsPret: Promise<ArrayBuffer[]> | null = null;
 
 /** Arbre satori → SVG → canevas → PNG. */
 async function toPng(tree: unknown, w: number, h: number): Promise<Blob> {
@@ -48,12 +59,25 @@ async function toPng(tree: unknown, w: number, h: number): Promise<Blob> {
   return new Promise((ok, ko) => canvas.toBlob((b) => (b ? ok(b) : ko(new Error('canvas'))), 'image/png'));
 }
 
-export async function renderScenarioPng(fmt: 'wide' | 'square' | 'story', key: string, lang: Lang, sim: string): Promise<Blob> {
-  const { scenarioCard, SIZE } = await import('./cards');
-  const get = (f: string) => fetch(`/web_data/${key}/${f}`).then((r) => r.json());
-  const [doc, geo] = await Promise.all([get('simulator.json'), get('geomap.json')]);
+export async function renderScenarioPng(fmt: ShareFormat, key: string, lang: Lang, sim: string, currentDoc?: SimDoc): Promise<Blob> {
+  const get = async <T>(file: string): Promise<T> => {
+    const response = await fetch(`/web_data/${key}/${file}`);
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  };
+  const [{ scenarioCard, SIZE }, doc, geo] = await Promise.all([
+    import('./cards'),
+    currentDoc ?? get<SimDoc>('simulator.json'),
+    get<GeoDoc>('geomap.json').catch(() => undefined),
+  ]);
   const { w, h } = SIZE[fmt];
   return toPng(scenarioCard(fmt, { key, lang, doc, geo, sim }), w, h);
+}
+
+export async function renderScenarioDataPng(fmt: ShareFormat, lang: Lang, input: ScenarioDataCardInput): Promise<Blob> {
+  const { scenarioDataCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(scenarioDataCard(fmt, lang, input), w, h);
 }
 
 /** Image d'une fiche de circonscription ou de district, à partir des chiffres de la page. */
@@ -68,4 +92,48 @@ export async function renderPollPng(fmt: 'wide' | 'square' | 'story', lang: Lang
   const { pollCard, SIZE } = await import('./cards');
   const { w, h } = SIZE[fmt];
   return toPng(pollCard(fmt, lang, payload), w, h);
+}
+
+/** Image du suivi du vote anticipé US, à partir des chiffres de la page. */
+export async function renderEarlyVotePng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./cards').EarlyVoteCardInput): Promise<Blob> {
+  const { earlyVoteCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(earlyVoteCard(fmt, lang, payload), w, h);
+}
+
+/** Image de l'état d'une chambre le soir du vote, à partir des chiffres que l'îlot affiche. */
+export async function renderLiveChamberPng(fmt: 'wide' | 'square' | 'story', lang: Lang, geoUrl: string | null, payload: import('./cards').LiveChamberCardInput): Promise<Blob> {
+  const { liveChamberCard, SIZE } = await import('./cards');
+  const geo = geoUrl ? await fetch(geoUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  const { w, h } = SIZE[fmt];
+  return toPng(liveChamberCard(fmt, payload, geo, lang), w, h);
+}
+
+/** Image d'une série de partielles (une ligne par circonscription). */
+export async function renderSlatePng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./cards').SlateCardInput): Promise<Blob> {
+  const { slateCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(slateCard(fmt, lang, payload), w, h);
+}
+
+/** Image d'un appel Fastest Call, à partir de la ligne de la course. */
+export async function renderCallPng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./cards').CallCardInput): Promise<Blob> {
+  const { callCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(callCard(fmt, lang, payload), w, h);
+}
+
+/** Image d'un budget ou d'un de ses profils, à partir des chiffres de la page. */
+export async function renderBudgetPng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./cards').BudgetCardInput): Promise<Blob> {
+  const { budgetCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(budgetCard(fmt, lang, payload), w, h);
+}
+
+/** France: the ranking or the chart with the reader's current filters. */
+export async function renderFranceRacePng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./france-race-card').FranceRaceCardInput): Promise<Blob> {
+  const { franceRaceCard } = await import('./france-race-card');
+  const { SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(franceRaceCard(fmt, lang, payload), w, h);
 }

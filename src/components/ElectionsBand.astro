@@ -13,9 +13,8 @@
 import { partyMeta, subjectFr } from '../lib/riding-adapters/parties';
 import StoryList from './StoryList.astro';
 import qcResults from '../data/qc-results-2026.json';
-import bcLatest from '../../web_data/british-columbia/latest.json';
-import houseLatest from '../../web_data/us-house/latest.json';
 import spainLatest from '../../web_data/spain/latest.json';
+import { nextByelectionDay, chance } from '../lib/canada-byelection-slate';
 
 type Lang = 'fr' | 'en' | 'es';
 /** compact : sans bande ni conteneur, pour une colonne (une de l'accueil). */
@@ -46,8 +45,11 @@ const dateFmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString
 const qcSeats = (qcResults as any).parties.filter((p: any) => p.seats > 0 || p.party === 'caq')
   .map((p: any) => `${label('quebec', p.party)} ${p.seats}`).join(' · ');
 const qcWinner = label('quebec', (qcResults as any).winner);
-const bc = lead(bcLatest); const house = (houseLatest as any).parties.find((p: any) => p.party === 'us_dem');
 const es = lead(spainLatest);
+// Partielles fédérales : la prochaine journée de scrutin fixée, s'il y en a une.
+const by = nextByelectionDay(lang);
+const byFlips = by?.rows.filter((r) => r.incumbent && r.incumbent !== r.party) ?? [];
+const byClosest = by ? [...by.rows].sort((a, b) => a.p - b.p)[0] : null;
 
 const CALENDAR = [
   { id: 'qc-2026', canada: true, date: '2026-10-05', place: L('Québec', 'Quebec', 'Quebec'),
@@ -57,16 +59,17 @@ const CALENDAR = [
     detail: qcSeats,
     href: L('/fr/canada/quebec/resultats/', '/en/canada/quebec/results/', '/es/canada/quebec/resultados/'),
     cta: L('Voir les résultats', 'See the results', 'Ver los resultados') },
+  // Résultat officiel (dépouillement final d'Elections BC, 9 nov. 2026) : le
+  // desk courant sert la projection de 2030 depuis le 30 nov.
   { id: 'bc-2026', canada: true, date: '2026-10-24', place: L('Colombie-Britannique', 'British Columbia', 'Columbia Británica'),
-    headline: L(`${subject('british-columbia', bc.party)} en tête : ${bc.seats_projected} sièges projetés sur 93`,
-                `${subject('british-columbia', bc.party)} ahead: ${bc.seats_projected} projected seats of 93`,
-                `${subject('british-columbia', bc.party)} en cabeza: ${bc.seats_projected} escaños proyectados de 93`),
-    detail: L(`Chances de majorité : ${Math.round(100 * (bc.p_majority ?? 0))} %`, `Majority chance: ${Math.round(100 * (bc.p_majority ?? 0))}%`, `Probabilidad de mayoría: ${Math.round(100 * (bc.p_majority ?? 0))} %`),
-    href: L('/fr/canada/colombie-britannique/', '/en/canada/british-columbia/', '/es/canada/columbia-britanica/'),
-    cta: L('Ouvrir la projection', 'Open the forecast', 'Abrir la proyección') },
+    headline: L('Les conservateurs forment un gouvernement majoritaire', 'The Conservatives win a majority', 'Los conservadores ganan la mayoría'),
+    detail: L('Conservateurs 64 · NPD 27 · Verts 2', 'Conservatives 64 · NDP 27 · Greens 2', 'Conservadores 64 · NPD 27 · Verdes 2'),
+    href: L('/fr/canada/colombie-britannique/resultats/', '/en/canada/british-columbia/results/', '/es/canada/columbia-britanica/resultados/'),
+    cta: L('Voir les résultats', 'See the results', 'Ver los resultados') },
   { id: 'us-2026', canada: false, date: '2026-11-03', place: L('États-Unis · mi-mandat', 'United States · midterms', 'Estados Unidos · elecciones intermedias'),
-    headline: L(`Chambre : ${house.seats_projected} sièges démocrates projetés`, `House: ${house.seats_projected} projected Democratic seats`, `Cámara: ${house.seats_projected} escaños demócratas proyectados`),
-    detail: L(`Chances d'une Chambre démocrate : ${Math.round(100 * house.p_majority)} %`, `Chance of a Democratic House: ${Math.round(100 * house.p_majority)}%`, `Probabilidad de una Cámara demócrata: ${Math.round(100 * house.p_majority)} %`),
+    // Résultat du 3 nov. 2026 : le desk de la Chambre sert 2028 depuis le 30 nov.
+    headline: L('Les démocrates remportent la Chambre et le Sénat', 'Democrats win the House and the Senate', 'Los demócratas ganan la Cámara y el Senado'),
+    detail: L('Chambre : 260 démocrates, 175 républicains', 'House: 260 Democrats, 175 Republicans', 'Cámara: 260 demócratas, 175 republicanos'),
     href: L('/fr/us/', '/en/us/', '/es/us/'),
     cta: L('Ouvrir la rubrique É.-U.', 'Open the U.S. section', 'Abrir la sección EE. UU.') },
   { id: 'es-2026', canada: false, date: '2026-11-29', place: L('Espagne', 'Spain', 'España'),
@@ -74,6 +77,20 @@ const CALENDAR = [
     detail: L('Élections générales anticipées', 'Snap general election', 'Elecciones generales anticipadas'),
     href: L('/fr/spain/', '/en/spain/', '/es/spain/'),
     cta: L('Ouvrir la projection', 'Open the forecast', 'Abrir la proyección') },
+  ...(by ? [{ id: 'ca-byelections', canada: true, date: by.date,
+    place: L(`Canada · ${by.rows.length} partielles fédérales`, `Canada · ${by.rows.length} federal by-elections`, `Canadá · ${by.rows.length} parciales federales`),
+    headline: byFlips.length
+      ? L(`${byFlips.length} siège${byFlips.length > 1 ? 's changeraient' : ' changerait'} de camp : ${byFlips.map((r) => r.name).join(', ')}`,
+          `${byFlips.length} seat${byFlips.length > 1 ? 's' : ''} would change hands: ${byFlips.map((r) => r.name).join(', ')}`,
+          `${byFlips.length} escaño${byFlips.length > 1 ? 's cambiarían' : ' cambiaría'} de manos: ${byFlips.map((r) => r.name).join(', ')}`)
+      : L('Aucun siège ne changerait de camp', 'No seat would change hands', 'Ningún escaño cambiaría de manos'),
+    detail: byClosest
+      ? L(`Course la plus ouverte : ${byClosest.name} (${byClosest.partyLabel}, ${chance(byClosest.p, lang)})`,
+          `Most open race: ${byClosest.name} (${byClosest.partyLabel}, ${chance(byClosest.p, lang)})`,
+          `Carrera más abierta: ${byClosest.name} (${byClosest.partyLabel}, ${chance(byClosest.p, lang)})`)
+      : '',
+    href: L('/fr/canada/byelections/', '/en/canada/byelections/', '/es/canada/byelections/'),
+    cta: L('Voir les partielles', 'See the by-elections', 'Ver las parciales') }] : []),
 ];
 
 const RECENT_DAYS = 21;

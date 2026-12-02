@@ -2,23 +2,36 @@
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
 import { getAllUSGovernorRaces } from '../../../../../lib/riding-adapters/us-governor';
+import GovernorOffCycle from '../../../../../components/GovernorOffCycle.astro';
+import { offCycleGovernorStates, type OffCycleGovernorState } from '../../../../../lib/us-governor-off-cycle';
 
 export function getStaticPaths() {
-  return getAllUSGovernorRaces().map((data) => ({
-    params: { id: data.slug },
-    props: { data },
+  // États sans élection du gouverneur en 2028 : leurs adresses de 2026 restent servies.
+  const off = offCycleGovernorStates().map((state) => ({
+    params: { id: state.slug },
+    props: { data: undefined, off: state },
   }));
+  return [...getAllUSGovernorRaces().map((data) => ({
+    params: { id: data.slug },
+    props: { data, off: undefined },
+  })), ...off];
 }
 
-const { data } = Astro.props;
+const { off } = Astro.props as { off?: OffCycleGovernorState };
+const data = (Astro.props.data ?? {
+  slug: off!.slug, province: off!.province,
+  name: { en: off!.name.en, fr: off!.name.fr },
+}) as NonNullable<typeof Astro.props.data>;
 const canonical = `https://vote-scope.com/fr/us/gouverneurs/courses/${data.slug}/`;
-const title = `${data.name.fr} — course au poste de gouverneur 2026 — Vote-Scope`;
-const description = `Projection Vote-Scope pour la course au poste de gouverneur ${data.name.fr} : parts de vote, probabilité de victoire, résultat précédent et siège ouvert ou non.`;
+const title = `${data.name.fr} — course au poste de gouverneur 2028 — Vote-Scope`;
+const description = `Course au poste de gouverneur ${data.name.fr} du 7 novembre 2028 : notre projection, la probabilité de victoire, le dernier résultat et siège ouvert ou non.`;
+const offTitle = off ? `${off.name.fr} : pas d’élection du gouverneur en 2028 — Vote-Scope` : title;
+const offDescription = off ? `${off.name.fr} n’élit pas de gouverneur le 7 novembre 2028 ; sa dernière élection a eu lieu le 3 novembre 2026, et la prochaine aura lieu en 2030.` : description;
 ---
 
 <EditorialLayout
-  title={title}
-  description={description}
+  title={offTitle}
+  description={offDescription}
   canonical={canonical}
   lang="fr"
   currentPage="us"
@@ -49,5 +62,5 @@ const description = `Projection Vote-Scope pour la course au poste de gouverneur
     },
   ]}
 >
-  <RidingPage data={data} lang="fr" />
+  {off ? <GovernorOffCycle state={off} lang="fr" /> : <RidingPage data={data} lang="fr" />}
 </EditorialLayout>

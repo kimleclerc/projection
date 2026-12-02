@@ -1,7 +1,6 @@
 ---
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
-import BritishColumbiaRidingLive from '../../../../../components/BritishColumbiaRidingLive.astro';
 import { getAllBcRidings } from '../../../../../lib/riding-adapters/bc';
 
 export function getStaticPaths() {
@@ -15,8 +14,8 @@ const { data } = Astro.props;
 const canonical = `https://vote-scope.com/fr/canada/colombie-britannique/circonscriptions/${data.slug}`;
 const alternates = { en: `https://vote-scope.com/en/canada/british-columbia/ridings/${data.slug}`, fr: `https://vote-scope.com/fr/canada/colombie-britannique/circonscriptions/${data.slug}`, es: `https://vote-scope.com/es/canada/columbia-britanica/distritos/${data.slug}` };
 const name = data.name.fr || data.name.en;
-const title = `${name} — Projection provinciale (Colombie-Britannique) — Vote-Scope`;
-const description = `Vote-Scope — ${name} : parts de voix, probabilité de victoire, titulaire du siège et candidats de 2024.`;
+const title = `${name} — Projection 2030 et résultat de 2026 (Colombie-Britannique) — Vote-Scope`;
+const description = `${name} : projection pour la prochaine élection en Colombie-Britannique, député élu le 24 octobre 2026 et voix de chaque candidat en 2026.`;
 ---
 
 <EditorialLayout
@@ -49,6 +48,5 @@ const description = `Vote-Scope — ${name} : parts de voix, probabilité de vic
   ]}
 >
   <RidingPage data={data} lang="fr">
-    <BritishColumbiaRidingLive slot="local-feature" locale="fr" ridingId={data.id} name={name} />
   </RidingPage>
 </EditorialLayout>

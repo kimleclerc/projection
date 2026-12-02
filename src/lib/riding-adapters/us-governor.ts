@@ -1,12 +1,14 @@
 /**
- * US governors adapter — the 36 states electing a governor in 2026.
+ * US governors adapter — the 11 states electing a governor on November 7, 2028
+ * (cycle us_governor_2028 since December 1, 2026; the 36 races of 2026 are
+ * archived in src/data/us-governor-2026-eve/).
  *
  * Reads:
  *   web_data/us-governor/latest.json           per-state projection: vote_mean,
  *                                              win_prob, rating, fundamentals
  *   web_data/us-governor/members.json          sitting governor (incl. those
  *                                              not on the ballot)
- *   web_data/us-governor/candidates_2026.json  November nominees
+ *   web_data/us-governor/candidates_2028.json  November nominees (none yet)
  *   web_data/us-governor/history/index.json    per-state projection history
  *
  * Deux choses distinguent cet adaptateur de celui du Sénat, et elles viennent
@@ -36,8 +38,15 @@ import { partyMeta } from './parties';
 import { nomineesByParty, isQualifiedCandidate, isDeclaredCandidate } from './nominees';
 import latestSource from '../../../web_data/us-governor/latest.json';
 import membersSource from '../../../web_data/us-governor/members.json';
-import candidatesSource from '../../../web_data/us-governor/candidates_2026.json';
+import candidatesSource from '../../../web_data/us-governor/candidates_2028.json';
 import historyIndex from '../../../web_data/us-governor/history/index.json';
+import { jurisdictions } from '../../data/jurisdictions';
+import { assertPhaseData } from '../phase-guard';
+
+// Le desk sert us_governor_2028 : la page ne doit pas afficher la veille de 2026
+// comme une projection de 2028 (le build échoue plutôt).
+assertPhaseData(jurisdictions.usGovernor, (latestSource as { meta?: { election_cycle?: string } }).meta,
+  'web_data/us-governor/latest.json');
 
 type RawRace = {
   riding_id: string;
@@ -115,7 +124,7 @@ function adaptPolls(rid: string): RidingPoll[] | undefined {
   return rows.map(adaptPoll);
 }
 
-/** Moyenne non pondérée des parts projetées sur les 36 courses — le repère
+/** Moyenne non pondérée des parts projetées sur les courses du cycle — le repère
  *  « national » d'une page d'État. Il n'y a pas de vote populaire national
  *  pour trente-six scrutins d'États distincts, et c'est pour ça que c'est une
  *  moyenne et non un total. */
@@ -273,7 +282,7 @@ export function getUSGovernorRace(id: string): RidingData | undefined {
   return raw ? adaptOne(raw) : undefined;
 }
 
-/** Les 36 courses, avec les champs propres au cycle gubernatorial que
+/** Les courses du cycle, avec les champs propres au cycle gubernatorial que
  *  `RidingData` ne porte pas (siège ouvert, sortant, nombre de sondages
  *  récents). Sert aux pages d'index, qui trient et classent par notation. */
 export function getGovernorRaceSummaries() {

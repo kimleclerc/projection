@@ -16,7 +16,8 @@
 import { partyName } from '../lib/party-names';
 import { getAllBcRidings } from '../lib/riding-adapters/bc';
 import { partyMeta } from '../lib/riding-adapters/parties';
-import bcMeta from '../../web_data/british-columbia/latest.json';
+// Projection de la veille, archivée (le desk courant sert bc_45 depuis le 30 nov. 2026).
+import bcMeta from '../data/british-columbia-2026-eve/latest.json';
 import resolvedCalls from '../../web_data/resolved-calls.json';
 import bcTiles from '../data/bc-tiles.json';
 import type { Locale } from '../data/editorial';
@@ -68,14 +69,14 @@ const projectedBy = Object.fromEntries(bcRawRidings.map((r) => [r.riding_id, r.p
 
 // Textes des blocs partagés avec le Québec : nombre de sièges, heure, « boîtes ».
 const TILE_TEXT = {
-  fr: { title: 'La carte des 93 circonscriptions', before: 'Projection d’avant-scrutin. La carte passe au dépouillement à 20 h, heure du Pacifique.', polls: 'boîtes' },
-  en: { title: 'Map of all 93 ridings', before: 'Pre-election projection. The map switches to the live count at 8 p.m. Pacific time.', polls: 'boxes' },
-  es: { title: 'El mapa de los 93 distritos', before: 'Proyección previa. El mapa pasa al recuento a las 20:00, hora del Pacífico.', polls: 'urnas' },
+  fr: { title: 'La carte des 93 circonscriptions', before: 'Projection d’avant-scrutin. Au soir du vote, la carte est passée au dépouillement.', polls: 'boîtes' },
+  en: { title: 'Map of all 93 ridings', before: 'Pre-election projection. On election night, the map switched to the count.', polls: 'boxes' },
+  es: { title: 'El mapa de los 93 distritos', before: 'Proyección previa. La noche electoral, el mapa pasó al recuento.', polls: 'urnas' },
 }[locale];
 const FEED_TEXT = {
-  fr: { gains: 'Circonscriptions qui changent de parti depuis 2024', polls: 'boîtes', noClose: 'Les écarts apparaîtront avec les premières boîtes.' },
-  en: { gains: 'Seats changing hands since 2024', polls: 'boxes', noClose: 'Margins will appear with the first boxes.' },
-  es: { gains: 'Distritos que cambian de partido desde 2024', polls: 'urnas', noClose: 'Las diferencias aparecerán con las primeras urnas.' },
+  fr: { gains: 'Circonscriptions qui changent de parti depuis 2024', polls: 'boîtes', noClose: 'Aucun écart publié.' },
+  en: { gains: 'Seats changing hands since 2024', polls: 'boxes', noClose: 'No margin published.' },
+  es: { gains: 'Distritos que cambian de partido desde 2024', polls: 'urnas', noClose: 'Ninguna diferencia publicada.' },
 }[locale];
 const LIST_TEXT = { fr: { polls: 'Boîtes' }, en: { polls: 'Boxes' }, es: { polls: 'Urnas' } }[locale];
 
@@ -83,23 +84,23 @@ const LIST_TEXT = { fr: { polls: 'Boîtes' }, en: { polls: 'Boxes' }, es: { poll
 const COPY = {
   fr: {
     eyebrow: 'Élection générale de la Colombie-Britannique · 24 octobre 2026',
-    h1: 'Élections en Colombie-Britannique 2026 : les résultats en direct',
-    lede: 'Dès la fermeture des bureaux, à 20 h heure du Pacifique (23 h à Montréal) le samedi 24 octobre, cette page porte le dépouillement en direct des 93 circonscriptions : voix, boîtes dépouillées, sièges, et les gagnants annoncés dès que le résultat est certain. Elle se met à jour d’elle-même.',
+    h1: 'Élections en Colombie-Britannique 2026 : les résultats',
+    lede: 'Le soir du 24 octobre, cette page a suivi en direct le dépouillement des 93 circonscriptions. Elle garde ce dépouillement initial. Le dépouillement final, terminé le 9 novembre, a fait changer deux sièges en sens inverse : Burnaby South-Metrotown passe aux conservateurs, Ladysmith-Oceanside au NPD. Résultat officiel : conservateurs 64 sièges, NPD 27, verts 2.',
     countTitle: 'Deux dépouillements, pas un',
     count: [
-      { label: 'Ce soir : le dépouillement initial', text: 'Elections BC compte, boîte par boîte, la grande majorité des bulletins : vote par anticipation, jour du scrutin, vote postal reçu à temps. C’est ce compte que cette page suit en direct.' },
-      { label: 'Une semaine plus tard : le dépouillement final', text: 'Le vote postal arrivé tard et les bulletins d’absents — ceux déposés hors de leur circonscription — ne sont comptés qu’à ce moment. En 2024, ce second compte a déplacé certains écarts de plus de deux points et renversé Surrey-Guildford.' },
-      { label: 'Ce que ça change ce soir', text: 'Une circonscription peut avoir toutes ses boîtes dépouillées et rester « trop serrée pour un appel ce soir ». Nous n’annonçons un gagnant que si l’avance résiste aussi à ce qui reste à compter la semaine suivante.' },
+      { label: 'Le soir du vote : le dépouillement initial', text: 'Elections BC a compté, boîte par boîte, la grande majorité des bulletins : vote par anticipation, jour du scrutin, vote postal reçu à temps. C’est ce compte que cette page a suivi en direct, et qu’elle garde.' },
+      { label: 'Le 9 novembre : le dépouillement final', text: 'Le vote postal arrivé tard et les bulletins d’absents (déposés hors de la circonscription de l’électeur) n’ont été comptés qu’à ce moment. Comme en 2024, ce second compte a renversé des sièges : deux cette fois, un dans chaque sens.' },
+      { label: 'Ce que ça changeait le soir même', text: 'Une circonscription pouvait avoir toutes ses boîtes dépouillées et rester « trop serrée pour un appel ». Nous n’annoncions un gagnant que si l’avance résistait aussi à ce qui restait à compter.' },
     ],
-    scheduleTitle: 'Le déroulé de la soirée',
+    scheduleTitle: 'Le déroulé de la soirée du 24 octobre',
     schedule: [
-      { time: '20 h 00 HP', label: 'Fermeture des bureaux', text: 'Elections BC commence à publier les résultats du dépouillement initial. Cette page relit la source officielle environ toutes les 90 secondes.' },
-      { time: '20 h 15 HP', label: 'Les premières boîtes', text: 'Une avance de quelques centaines de voix ne veut encore rien dire : l’ordre dans lequel les boîtes rentrent fabrique des mirages.' },
-      { time: 'En continu', label: 'Les gagnants annoncés', text: 'Dès que le résultat d’une circonscription est certain, nous annonçons le gagnant et elle change de couleur sur la carte. Les courses serrées attendent, parfois jusqu’au dépouillement final.' },
-      { time: 'Fin de soirée', label: 'Le portrait du soir', text: 'Le décompte circonscription par circonscription, la composition probable de l’Assemblée législative, et les sièges qui restent suspendus au dépouillement final.' },
+      { time: '20 h 00 HP', label: 'Fermeture des bureaux', text: 'Elections BC a commencé à publier les résultats du dépouillement initial. Cette page relisait la source officielle environ toutes les 90 secondes.' },
+      { time: '20 h 15 HP', label: 'Les premières boîtes', text: 'Une avance de quelques centaines de voix ne voulait encore rien dire : l’ordre dans lequel les boîtes rentrent fabrique des mirages.' },
+      { time: 'En continu', label: 'Les gagnants annoncés', text: 'Dès que le résultat d’une circonscription était certain, nous annoncions le gagnant et elle changeait de couleur sur la carte. Les courses serrées ont attendu, parfois jusqu’au dépouillement final.' },
+      { time: 'Fin de soirée', label: 'Le portrait du soir', text: 'Le décompte circonscription par circonscription, la composition probable de l’Assemblée législative, et les sièges suspendus au dépouillement final.' },
     ],
-    methodTitle: 'Quand annonçons-nous un gagnant?',
-    methodLede: 'Être en avance au décompte ne suffit pas. Nous annonçons un gagnant seulement quand plus rien ne peut changer le résultat, y compris les bulletins qui ne seront comptés que la semaine suivante.',
+    methodTitle: 'Comment nous avons annoncé les gagnants',
+    methodLede: 'Être en avance au décompte ne suffisait pas. Nous n’annoncions un gagnant que quand plus rien ne pouvait changer le résultat, y compris les bulletins comptés au dépouillement final.',
     thresholds: [
       { value: 'Gagnant', text: 'L’avance ne peut plus être rattrapée, ni par les boîtes qui restent ni par le dépouillement final : la circonscription est annoncée et change de couleur.' },
       { value: 'Serré', text: 'Quand l’écart tient dans ce que le dépouillement final peut encore déplacer, on attend, même avec 100 % des boîtes. Mieux vaut annoncer tard que se tromper.' },
@@ -112,38 +113,38 @@ const COPY = {
     majorityLabel: `Majorité : ${majority} sièges sur ${totalSeats}`,
     seatsLabel: 'sièges projetés',
     runLabel: 'Projection du',
-    deskCta: 'Ouvrir la projection détaillée',
-    closeTitle: 'Les courses qui se décideront tard',
-    closeLede: 'Les huit circonscriptions où l’écart projeté est le plus mince. Ce sont celles qui seront appelées en dernier — certaines peut-être seulement au dépouillement final.',
+    deskCta: 'Voir les sondages et notre dernière estimation',
+    closeTitle: 'Les courses les plus serrées selon notre projection',
+    closeLede: 'Les huit circonscriptions où l’écart projeté avant le vote était le plus mince.',
     marginLabel: 'écart projeté',
-    linksTitle: 'Pendant ce temps',
+    linksTitle: 'Depuis l’élection',
     links: [
-      { href: `${base}/${ridingsBase}/`, label: 'Les 93 circonscriptions', text: 'Projection, titulaire du siège et résultat de 2024, une page par circonscription.' },
-      { href: `${base}/${pollsBase}/`, label: 'Tous les sondages', text: 'Chaque sondage britanno-colombien de la campagne, avec sa maison, son terrain et son poids dans le modèle.' },
-      { href: `${base}/`, label: 'La projection', text: 'Sièges, vote populaire et probabilités pour chaque parti, mis à jour jusqu’à la veille du vote.' },
+      { href: `${base}/${ridingsBase}/`, label: 'Les 93 circonscriptions', text: 'Projection pour 2030, député élu le 24 octobre et résultat de 2026, une page par circonscription.' },
+      { href: `${base}/${pollsBase}/2026/`, label: 'Les sondages de 2026', text: 'Chaque sondage britanno-colombien de la campagne, avec sa maison, son terrain et notre dernière estimation avant le vote.' },
+      { href: `${base}/`, label: 'La projection pour 2030', text: 'Sièges, vote populaire et probabilités pour chaque parti si l’on votait aujourd’hui. Prochain scrutin : 19 octobre 2030.' },
       { href: '/fr/methodologie/', label: 'La méthodologie', text: 'Comment le modèle passe des sondages aux sièges, et ce qu’il ne prétend pas savoir.' },
     ],
     sourceNote: 'Source officielle du dépouillement : Elections BC. Les projections, les seuils de décision et les appels appartiennent à Vote-Scope; Elections BC ne fait et ne fournit aucun appel. Les heures sont celles du Pacifique.',
   },
   en: {
     eyebrow: 'British Columbia general election · October 24, 2026',
-    h1: 'B.C. election 2026: live results',
-    lede: 'From the moment polls close at 8 p.m. Pacific time on Saturday, October 24, this page carries the live count across all 93 ridings: votes, ballot boxes reporting, seats, and our race calls the moment they are safe enough to publish. It updates on its own.',
+    h1: 'B.C. election 2026: the results',
+    lede: 'On the night of October 24, this page followed the count in all 93 ridings live. It keeps that initial count. The final count, completed on November 9, flipped two seats in opposite directions: Burnaby South-Metrotown went to the Conservatives and Ladysmith-Oceanside to the NDP. Official result: Conservatives 64 seats, NDP 27, Greens 2.',
     countTitle: 'Two counts, not one',
     count: [
-      { label: 'Tonight: the initial count', text: 'Elections BC counts the vast majority of ballots, box by box: advance voting, election day, mail-in ballots received in time. That is the count this page follows live.' },
-      { label: 'A week later: the final count', text: 'Mail-in ballots that arrived late and absentee ballots — those cast outside the voter’s own riding — are only counted then. In 2024, that second count moved some margins by more than two points and reversed Surrey-Guildford.' },
-      { label: 'What it means tonight', text: 'A riding can have every box counted and still be “too close to call tonight”. We only call a winner when the lead also survives what is left to count the following week.' },
+      { label: 'Election night: the initial count', text: 'Elections BC counted the vast majority of ballots, box by box: advance voting, election day, mail-in ballots received in time. That is the count this page followed live, and the one it keeps.' },
+      { label: 'November 9: the final count', text: 'Mail-in ballots that arrived late and absentee ballots (cast outside the voter’s own riding) were only counted then. As in 2024, that second count reversed seats: two this time, one in each direction.' },
+      { label: 'What it meant that night', text: 'A riding could have every box counted and still be “too close to call”. We only called a winner when the lead also survived what was left to count.' },
     ],
-    scheduleTitle: 'How the night unfolds',
+    scheduleTitle: 'How the night of October 24 unfolded',
     schedule: [
-      { time: '8:00 p.m. PT', label: 'Polls close', text: 'Elections BC begins publishing initial-count results. This page reads the official source roughly every ninety seconds.' },
-      { time: '8:15 p.m. PT', label: 'The first boxes', text: 'A lead of a few hundred votes means nothing yet: the order boxes report in manufactures mirages.' },
-      { time: 'Throughout', label: 'The calls', text: 'The moment a riding clears our certainty threshold, it is called and changes colour on the map. Close races wait, sometimes until the final count.' },
-      { time: 'Late night', label: 'The picture tonight', text: 'The count riding by riding, the likely make-up of the Legislative Assembly, and the seats still hanging on the final count.' },
+      { time: '8:00 p.m. PT', label: 'Polls close', text: 'Elections BC began publishing initial-count results. This page read the official source roughly every ninety seconds.' },
+      { time: '8:15 p.m. PT', label: 'The first boxes', text: 'A lead of a few hundred votes meant nothing yet: the order boxes report in manufactures mirages.' },
+      { time: 'Throughout', label: 'The calls', text: 'The moment a riding cleared our certainty threshold, it was called and changed colour on the map. Close races waited, sometimes until the final count.' },
+      { time: 'Late night', label: 'The picture tonight', text: 'The count riding by riding, the likely make-up of the Legislative Assembly, and the seats left hanging on the final count.' },
     ],
-    methodTitle: 'When do we call a winner?',
-    methodLede: 'Being ahead in the count is not enough. We only call a winner when nothing left to count can change the result — including the ballots that will only be counted the following week.',
+    methodTitle: 'How we called winners',
+    methodLede: 'Being ahead in the count was not enough. We only called a winner when nothing left to count could change the result, including the ballots counted at the final count.',
     thresholds: [
       { value: 'Called', text: 'The lead can no longer be overtaken, neither by the boxes still out nor by the final count: the riding is called and changes colour.' },
       { value: 'Too close', text: 'When the margin is within what the final count can still move, we wait, even with 100% of boxes in. Better late than wrong.' },
@@ -156,38 +157,38 @@ const COPY = {
     majorityLabel: `Majority: ${majority} of ${totalSeats} seats`,
     seatsLabel: 'projected seats',
     runLabel: 'Projection of',
-    deskCta: 'Open the full forecast',
-    closeTitle: 'The races that will be decided late',
-    closeLede: 'The eight ridings with the thinnest projected margin. These are the last to be called — some perhaps only at the final count.',
+    deskCta: 'See the polls and our final estimate',
+    closeTitle: 'The closest races in our forecast',
+    closeLede: 'The eight ridings with the thinnest projected margin before the vote.',
     marginLabel: 'projected margin',
-    linksTitle: 'In the meantime',
+    linksTitle: 'Since the election',
     links: [
-      { href: `${base}/${ridingsBase}/`, label: 'All 93 ridings', text: 'Projection, sitting member and 2024 result — one page per riding.' },
-      { href: `${base}/${pollsBase}/`, label: 'Every poll', text: 'Every B.C. poll of the campaign, with its firm, field dates and weight in the model.' },
-      { href: `${base}/`, label: 'The forecast', text: 'Seats, popular vote and odds for every party, updated up to the eve of the vote.' },
+      { href: `${base}/${ridingsBase}/`, label: 'All 93 ridings', text: '2030 projection, the MLA elected on October 24 and the 2026 result, one page per riding.' },
+      { href: `${base}/${pollsBase}/2026/`, label: 'The 2026 polls', text: 'Every B.C. poll of the campaign, with its firm, field dates and our final pre-election estimate.' },
+      { href: `${base}/`, label: 'The 2030 forecast', text: 'Seats, popular vote and odds for every party if B.C. voted today. Next election: October 19, 2030.' },
       { href: '/en/methodology/', label: 'The methodology', text: 'How the model goes from polls to seats, and what it does not claim to know.' },
     ],
     sourceNote: 'Official count source: Elections BC. Projections, decision thresholds and calls belong to Vote-Scope; Elections BC makes and supplies no calls. Times are Pacific.',
   },
   es: {
     eyebrow: 'Elección general de Columbia Británica · 24 de octubre de 2026',
-    h1: 'Elecciones en Columbia Británica 2026: resultados en directo',
-    lede: 'Desde el cierre de las urnas, a las 20:00 hora del Pacífico del sábado 24 de octubre, esta página lleva el recuento en directo de los 93 distritos: votos, urnas escrutadas, escaños y nuestros anuncios en cuanto son lo bastante seguros para publicarse. Se actualiza sola.',
+    h1: 'Elecciones en Columbia Británica 2026: los resultados',
+    lede: 'La noche del 24 de octubre, esta página siguió en directo el recuento de los 93 distritos. Conserva ese recuento inicial. El recuento final, terminado el 9 de noviembre, cambió dos escaños en sentido contrario: Burnaby South-Metrotown pasó a los conservadores y Ladysmith-Oceanside al NDP. Resultado oficial: conservadores 64 escaños, NDP 27, verdes 2.',
     countTitle: 'Dos recuentos, no uno',
     count: [
-      { label: 'Esta noche: el recuento inicial', text: 'Elections BC cuenta, urna por urna, la gran mayoría de las papeletas: voto anticipado, día de la elección y voto por correo recibido a tiempo. Es el recuento que esta página sigue en directo.' },
-      { label: 'Una semana después: el recuento final', text: 'El voto por correo llegado tarde y las papeletas de ausentes —las depositadas fuera del distrito del votante— solo se cuentan entonces. En 2024, ese segundo recuento movió algunas diferencias más de dos puntos y dio la vuelta a Surrey-Guildford.' },
-      { label: 'Lo que cambia esta noche', text: 'Un distrito puede tener todas sus urnas escrutadas y seguir «demasiado ajustado para anunciarse esta noche». Solo anunciamos un ganador si la ventaja resiste también lo que queda por contar la semana siguiente.' },
+      { label: 'La noche electoral: el recuento inicial', text: 'Elections BC contó, urna por urna, la gran mayoría de las papeletas: voto anticipado, día de la elección y voto por correo recibido a tiempo. Es el recuento que esta página siguió en directo, y el que conserva.' },
+      { label: 'El 9 de noviembre: el recuento final', text: 'El voto por correo llegado tarde y las papeletas de ausentes (depositadas fuera del distrito del votante) solo se contaron entonces. Como en 2024, ese segundo recuento dio la vuelta a escaños: dos esta vez, uno en cada sentido.' },
+      { label: 'Lo que cambiaba esa noche', text: 'Un distrito podía tener todas sus urnas escrutadas y seguir «demasiado ajustado para anunciarse». Solo anunciábamos un ganador si la ventaja resistía también lo que quedaba por contar.' },
     ],
-    scheduleTitle: 'El desarrollo de la noche',
+    scheduleTitle: 'Cómo transcurrió la noche del 24 de octubre',
     schedule: [
-      { time: '20:00 HP', label: 'Cierre de las urnas', text: 'Elections BC empieza a publicar los resultados del recuento inicial. Esta página vuelve a leer la fuente oficial cada 90 segundos, aproximadamente.' },
-      { time: '20:15 HP', label: 'Las primeras urnas', text: 'Una ventaja de unos cientos de votos todavía no significa nada: el orden en que llegan las urnas fabrica espejismos.' },
-      { time: 'En continuo', label: 'Los anuncios', text: 'En cuanto un distrito supera nuestro umbral de certeza, se anuncia y cambia de color en el mapa. Las contiendas ajustadas esperan, a veces hasta el recuento final.' },
-      { time: 'Final de la noche', label: 'El panorama de la noche', text: 'El recuento distrito por distrito, la composición probable de la Asamblea Legislativa y los escaños que quedan pendientes del recuento final.' },
+      { time: '20:00 HP', label: 'Cierre de las urnas', text: 'Elections BC empezó a publicar los resultados del recuento inicial. Esta página volvía a leer la fuente oficial cada 90 segundos, aproximadamente.' },
+      { time: '20:15 HP', label: 'Las primeras urnas', text: 'Una ventaja de unos cientos de votos todavía no significaba nada: el orden en que llegan las urnas fabrica espejismos.' },
+      { time: 'En continuo', label: 'Los anuncios', text: 'En cuanto un distrito superaba nuestro umbral de certeza, se anunciaba y cambiaba de color en el mapa. Las contiendas ajustadas esperaron, a veces hasta el recuento final.' },
+      { time: 'Final de la noche', label: 'El panorama de la noche', text: 'El recuento distrito por distrito, la composición probable de la Asamblea Legislativa y los escaños que quedaron pendientes del recuento final.' },
     ],
-    methodTitle: '¿Cuándo anunciamos un ganador?',
-    methodLede: 'Ir por delante en el recuento no basta. Solo anunciamos un ganador cuando nada de lo que queda por contar puede cambiar el resultado, incluidas las papeletas que solo se contarán la semana siguiente.',
+    methodTitle: 'Cómo anunciamos a los ganadores',
+    methodLede: 'Ir por delante en el recuento no bastaba. Solo anunciábamos un ganador cuando nada de lo que quedaba por contar podía cambiar el resultado, incluidas las papeletas del recuento final.',
     thresholds: [
       { value: 'Ganador', text: 'La ventaja ya no puede ser alcanzada, ni por las urnas que faltan ni por el recuento final: el distrito se anuncia y cambia de color.' },
       { value: 'Ajustado', text: 'Cuando la diferencia cabe en lo que el recuento final aún puede mover, esperamos, incluso con el 100 % de las urnas. Mejor tarde que equivocados.' },
@@ -200,22 +201,23 @@ const COPY = {
     majorityLabel: `Mayoría: ${majority} de ${totalSeats} escaños`,
     seatsLabel: 'escaños proyectados',
     runLabel: 'Proyección del',
-    deskCta: 'Abrir la proyección detallada',
-    closeTitle: 'Las contiendas que se decidirán tarde',
-    closeLede: 'Los ocho distritos con el margen proyectado más estrecho. Son los últimos en anunciarse; algunos quizá solo en el recuento final.',
+    deskCta: 'Ver las encuestas y nuestra última estimación',
+    closeTitle: 'Las contiendas más ajustadas según nuestra proyección',
+    closeLede: 'Los ocho distritos con el margen proyectado más estrecho antes de la votación.',
     marginLabel: 'margen proyectado',
-    linksTitle: 'Mientras tanto',
+    linksTitle: 'Desde la elección',
     links: [
-      { href: `${base}/${ridingsBase}/`, label: 'Los 93 distritos', text: 'Proyección, diputado saliente y resultado de 2024: una página por distrito.' },
-      { href: `${base}/${pollsBase}/`, label: 'Todos los sondeos', text: 'Cada sondeo de la campaña en Columbia Británica, con su casa, su trabajo de campo y su peso en el modelo.' },
-      { href: `${base}/`, label: 'La proyección', text: 'Escaños, voto popular y probabilidades de cada partido, actualizados hasta la víspera de la votación.' },
+      { href: `${base}/${ridingsBase}/`, label: 'Los 93 distritos', text: 'Proyección para 2030, el diputado elegido el 24 de octubre y el resultado de 2026: una página por distrito.' },
+      { href: `${base}/${pollsBase}/2026/`, label: 'Los sondeos de 2026', text: 'Cada sondeo de la campaña en Columbia Británica, con su casa, su trabajo de campo y nuestra última estimación antes de la votación.' },
+      { href: `${base}/`, label: 'La proyección para 2030', text: 'Escaños, voto popular y probabilidades de cada partido si se votara hoy. Próxima elección: 19 de octubre de 2030.' },
       { href: '/es/metodologia/', label: 'La metodología', text: 'Cómo pasa el modelo de los sondeos a los escaños, y qué no pretende saber.' },
     ],
     sourceNote: 'Fuente oficial del recuento: Elections BC. Las proyecciones, los umbrales de decisión y los anuncios son de Vote-Scope; Elections BC no emite ni suministra ningún anuncio. Las horas son del Pacífico.',
   },
 }[locale];
 
-const deskHref = `${base}/`;
+// La projection détaillée de la veille vit désormais dans l'archive des sondages de 2026.
+const deskHref = `${base}/${pollsBase}/2026/`;
 const trackHref = `/${locale}/track-record/`;
 const seatTotal = seatParties.reduce((s, p) => s + p.seats_projected, 0) || totalSeats;
 const runDateText = new Intl.DateTimeFormat(
@@ -308,7 +310,7 @@ const runDateText = new Intl.DateTimeFormat(
     <h2>{COPY.projectionTitle}</h2>
     <p class="qen-lede">{COPY.projectionLede}</p>
 
-    <div class="qen-bar" role="img" aria-label={`${COPY.seatsLabel} — ${seatParties.map((p) => `${partyName(p, locale)} ${p.seats_projected}`).join(', ')}`}>
+    <div class="qen-bar" role="img" aria-label={`${COPY.seatsLabel} : ${seatParties.map((p) => `${partyName(p, locale)} ${p.seats_projected}`).join(', ')}`}>
       {seatParties.map((p) => (
         <span style={`--w:${(100 * p.seats_projected) / seatTotal}%;--c:${p.color}`}></span>
       ))}

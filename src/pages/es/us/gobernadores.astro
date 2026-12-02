@@ -3,13 +3,12 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import governorMeta from '../../../../web_data/us-governor/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
 
+// Entre deux élections depuis le 1er déc. 2026 : projection des courses de
+// 2028 sur la base des derniers résultats (voir jurisdictions.ts).
 const j = jurisdictions.usGovernor;
 const canonical = 'https://vote-scope.com/es/us/gobernadores/';
 const alternates = {
@@ -31,7 +30,7 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: '2026 U.S. Governor Projection',
+      name: 'Proyección de gobernadores de EE. UU. 2028',
       description: j.metaDescription.es,
       url: canonical,
       dateModified: governorMeta.meta.run_date,
@@ -52,14 +51,50 @@ const alternates = {
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="es"><Fragment slot="markets"><ForecastCompareLinks locale="es" chamber="governor" /><KalshiBoard locale="es" chamber="governor" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="es" {...raceEditorial.usGovernor.es} /></Fragment></ProjectionEngine>
-
+  <ProjectionEngine jurisdiction={j} locale="es" />
+  <MethodologyNote
+    title="Una proyección sin encuestas, por ahora"
+    body="Aún no se ha publicado ninguna encuesta sobre las contiendas a gobernador de 2028. Hasta las primeras, la proyección parte del último resultado de cada estado y del clima nacional medido por el voto a la Cámara del 3 de noviembre de 2026, con la amplia incertidumbre de una contienda que está a dos años."
+    bullets={[
+      "Nueve de los once estados votaron por última vez en 2024; New Hampshire y Vermont, donde el mandato dura dos años, votaron el 3 de noviembre de 2026. Esos resultados aún no están certificados en todas partes.",
+      "Montana (Greg Gianforte, con límite de mandatos) y Utah (Spencer Cox, que no se presenta) son escaños abiertos: allí el resultado anterior pesa poco y la orientación partidista del estado, más.",
+      "Los otros nueve gobernadores pueden presentarse de nuevo; Mike Braun (Indiana) y Mike Kehoe (Misuri) ya lo anunciaron. Una retirada convertiría la contienda en un escaño abierto.",
+    ]}
+  />
+  <RidingsCta
+    eyebrow="3 de noviembre de 2026"
+    title="Los demócratas tienen ahora 30 de las 50 gobernaciones"
+    blurb="Los resultados de las 36 contiendas a gobernador de 2026, las gobernaciones que cambiaron de manos y nuestra última proyección antes de la votación."
+    href="/es/us/"
+    cta="Ver los resultados de 2026"
+  />
+  <RidingsCta
+    eyebrow="Encuestas de 2026"
+    title="Lo que decían las encuestas en 2026"
+    blurb="Cada encuesta de las 36 contiendas a gobernador de 2026, con nuestra última estimación antes de la votación, archivadas tal como estaban la víspera."
+    href="/es/us/gobernadores/sondeos/2026/"
+    cta="Ver las encuestas de 2026"
+  />
+  <RidingsCta
+    eyebrow="2 de noviembre de 2027"
+    title="Primero Kentucky, Luisiana y Misisipi"
+    blurb="Tres estados eligen gobernador un año antes que los demás. Titulares, candidatos y resultados anteriores."
+    href="/es/us/gobernadores-2027/"
+    cta="Ver las contiendas de 2027"
+  />
   <RidingsCta
     eyebrow="Perfil de contienda"
-    title="Las contiendas a gobernador, estado por estado"
-    blurb="Proyección, resultado anterior, clasificación de la contienda y contiendas cercanas — para cada uno de los 36 estados que eligen gobernador en 2026, incluidos los 18 puestos abiertos."
+    title="Las 11 contiendas de 2028, estado por estado"
+    blurb="La proyección para 2028, el último resultado y la situación del titular, para cada uno de los 11 estados que eligen gobernador el 7 de noviembre de 2028."
     href="/es/us/gobernadores/carreras/"
-    cta="Ver las 36 contiendas"
+    cta="Ver las 11 contiendas"
+  />
+  <RidingsCta
+    eyebrow="Tras las intermedias de 2026"
+    title="Los 10 mejores modelos de pronóstico de EE. UU."
+    blurb="Qué pronosticadores acertaron más en las intermedias de 2026, contienda por contienda, y dónde queda nuestro propio modelo."
+    href="/es/us/mejores-modelos-de-pronostico/"
+    cta="Ver la clasificación"
   />
   <NewsletterCta lang="es" placement="gobernadores" />
 </EditorialLayout>

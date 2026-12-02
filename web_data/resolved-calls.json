@@ -1,6 +1,6 @@
 {
   "meta": {
-    "updated": "2026-09-08",
+    "updated": "2026-11-30",
     "_readme": "Registre canonique des appels RÉSOLUS de Vote-Scope, avec preuve d'antériorité (commit git public AVANT le résultat). Source figée : chaque entrée est un fait historique immuable, jamais reconstruit depuis un latest.json qui mute. Règle de comptage : les domaines 'sport' et 'election' sont comptés SÉPARÉMENT (jamais additionnés). Le volume de marché n'est jamais une métrique de tête — la valeur est proba modèle vs proba marché au même instant + calibration. Textes trilingues fr/en/es dans chaque entrée.",
     "counting_rule": "sport et election comptés séparément, jamais additionnés",
     "domains": [
@@ -977,6 +977,636 @@
           "en": "Blair won, 53.95% to 46.05%. ✗ We had Scott at 85.9%.",
           "fr": "Blair l'emporte, 53,95 % contre 46,05 %. ✗ Nous donnions Scott à 85,9 %.",
           "es": "Blair gana, 53,95 % contra 46,05 %. ✗ Dábamos a Scott con 85,9 %."
+        }
+      }
+    },
+    {
+      "id": "quebec-2026-pq-government",
+      "domain": "election",
+      "flag": "🇨🇦",
+      "competition": {
+        "en": "Quebec · general election",
+        "fr": "Québec · générales",
+        "es": "Quebec · generales"
+      },
+      "call_type": "race_winner",
+      "timing": {
+        "en": "Called before the 5 October vote",
+        "fr": "Appelé avant le vote du 5 octobre",
+        "es": "Anticipado antes de la votación del 5 de octubre"
+      },
+      "model_snapshot": {
+        "subject": "The PQ wins the most seats and forms the government",
+        "subject_prob": 96.8,
+        "context": {
+          "en": "Right government and a near-exact vote: the final projection missed by 0.9 points per party on average, against 1.2 for Qc125 and about 1.4 for Route 127. PQ seats projected at 61 (median), won 60. All 127 ridings were called on election night with a single miss.",
+          "fr": "Bon gouvernement et un vote quasi exact : la projection finale se trompait de 0,9 point par parti en moyenne, contre 1,2 pour Qc125 et environ 1,4 pour Route 127. PQ projeté à 61 sièges (médiane), élu dans 60. Les 127 circonscriptions ont été appelées le soir du vote, avec une seule erreur.",
+          "es": "Gobierno correcto y un voto casi exacto: la proyección final fallaba en 0,9 puntos por partido de media, frente a 1,2 de Qc125 y unos 1,4 de Route 127. PQ proyectado en 61 escaños (mediana), obtuvo 60. Los 127 distritos se anticiparon la noche electoral con un solo error."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 1211067,
+        "note": {
+          "en": "Polymarket's Quebec election winner market, verified at the gamma API after settlement (PQ resolved YES).",
+          "fr": "Le marché du vainqueur des élections québécoises chez Polymarket, vérifié à l'API gamma après règlement (PQ résolu OUI).",
+          "es": "El mercado del ganador de las elecciones de Quebec en Polymarket, verificado en la API gamma tras la liquidación (PQ resuelto SÍ)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-10-04",
+        "note": {
+          "en": "Final projection published on October 4, the day before the vote (votescope-web c7a4464f5e).",
+          "fr": "Projection finale publiée le 4 octobre, la veille du vote (votescope-web c7a4464f5e).",
+          "es": "Proyección final publicada el 4 de octubre, la víspera de la votación (votescope-web c7a4464f5e)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-10-05",
+        "outcome": {
+          "en": "PQ 60 seats, PLQ 39, PCQ 19, QS 9, CAQ 0: a PQ minority government. Official DGEQ results.",
+          "fr": "PQ 60 sièges, PLQ 39, PCQ 19, QS 9, CAQ 0 : gouvernement péquiste minoritaire. Résultats officiels du DGEQ.",
+          "es": "PQ 60 escaños, PLQ 39, PCQ 19, QS 9, CAQ 0: gobierno minoritario del PQ. Resultados oficiales del DGEQ."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/track-record/quebec-2026/",
+          "fr": "/fr/track-record/quebec-2026/",
+          "es": "/es/track-record/quebec-2026/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "Quebec · general election",
+          "fr": "Québec · élections générales",
+          "es": "Quebec · elecciones generales"
+        },
+        "call": {
+          "en": "The PQ wins the most seats and forms the government",
+          "fr": "Le PQ arrive premier et forme le gouvernement",
+          "es": "El PQ queda primero y forma gobierno"
+        }
+      }
+    },
+    {
+      "id": "quebec-2026-no-pq-majority",
+      "domain": "election",
+      "flag": "🇨🇦",
+      "competition": {
+        "en": "Quebec · no PQ majority",
+        "fr": "Québec · pas de majorité PQ",
+        "es": "Quebec · sin mayoría del PQ"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 5 October vote",
+        "fr": "Appelé avant le vote du 5 octobre",
+        "es": "Anticipado antes de la votación del 5 de octubre"
+      },
+      "model_snapshot": {
+        "subject": "The PQ falls short of a majority (64 seats)",
+        "subject_prob": 70.8,
+        "context": {
+          "en": "The model gave a PQ majority only 29.2%, and the PQ stopped at 60 seats, four short of the 64 needed.",
+          "fr": "Le modèle ne donnait que 29,2 % à une majorité péquiste, et le PQ s'arrête à 60 sièges, à quatre de la barre des 64.",
+          "es": "El modelo solo daba un 29,2 % a una mayoría del PQ, y el PQ se queda en 60 escaños, a cuatro de los 64 necesarios."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 41340,
+        "note": {
+          "en": "Polymarket's PQ majority market, verified at the gamma API after settlement (resolved NO).",
+          "fr": "Le marché Polymarket de la majorité péquiste, vérifié à l'API gamma après règlement (résolu NON).",
+          "es": "El mercado de Polymarket de la mayoría del PQ, verificado en la API gamma tras la liquidación (resuelto NO)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-10-04",
+        "note": {
+          "en": "Final projection published on October 4, the day before the vote (votescope-web c7a4464f5e).",
+          "fr": "Projection finale publiée le 4 octobre, la veille du vote (votescope-web c7a4464f5e).",
+          "es": "Proyección final publicada el 4 de octubre, la víspera de la votación (votescope-web c7a4464f5e)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-10-05",
+        "outcome": {
+          "en": "PQ minority: 60 of 127 seats.",
+          "fr": "Gouvernement péquiste minoritaire : 60 sièges sur 127.",
+          "es": "Gobierno minoritario del PQ: 60 de 127 escaños."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/track-record/quebec-2026/",
+          "fr": "/fr/track-record/quebec-2026/",
+          "es": "/es/track-record/quebec-2026/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "Quebec · minority government",
+          "fr": "Québec · gouvernement minoritaire",
+          "es": "Quebec · gobierno minoritario"
+        },
+        "call": {
+          "en": "The PQ falls short of a majority (64 seats)",
+          "fr": "Le PQ n'atteint pas la majorité (64 sièges)",
+          "es": "El PQ no alcanza la mayoría (64 escaños)"
+        }
+      }
+    },
+    {
+      "id": "uk-holborn-byelection-2026",
+      "domain": "election",
+      "flag": "🇬🇧",
+      "competition": {
+        "en": "Holborn and St Pancras · Labour hold",
+        "fr": "Holborn and St Pancras · maintien travailliste",
+        "es": "Holborn and St Pancras · retención laborista"
+      },
+      "call_type": "race_winner",
+      "timing": {
+        "en": "Called before the 8 October vote",
+        "fr": "Appelé avant le vote du 8 octobre",
+        "es": "Anticipado antes de la votación del 8 de octubre"
+      },
+      "model_snapshot": {
+        "subject": "Labour holds Keir Starmer's former seat",
+        "subject_prob": 80.2,
+        "context": {
+          "en": "Labour at 80.2% against the Greens' Zack Polanski, with no constituency poll: the call rested on fundamentals and held.",
+          "fr": "Labour à 80,2 % face au vert Zack Polanski, sans sondage de circonscription : l'appel reposait sur les fondamentaux, et il tient.",
+          "es": "Laborismo al 80,2 % frente al verde Zack Polanski, sin encuesta del distrito: el pronóstico se apoyaba en los fundamentos y se cumplió."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 136832,
+        "note": {
+          "en": "Polymarket's Holborn and St Pancras winner market, verified at the gamma API after settlement.",
+          "fr": "Le marché Polymarket du vainqueur de Holborn and St Pancras, vérifié à l'API gamma après règlement.",
+          "es": "El mercado de Polymarket del ganador de Holborn and St Pancras, verificado en la API gamma tras la liquidación."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-10-07",
+        "note": {
+          "en": "Projection published on October 7, the day before the vote (votescope-web f4a0e5aad7).",
+          "fr": "Projection publiée le 7 octobre, la veille du vote (votescope-web f4a0e5aad7).",
+          "es": "Proyección publicada el 7 de octubre, la víspera de la votación (votescope-web f4a0e5aad7)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-10-08",
+        "outcome": {
+          "en": "Sagal Abdi-Wali (Labour) elected by 3,364 votes over Zack Polanski (Green). Camden Council.",
+          "fr": "Sagal Abdi-Wali (Labour) élue avec 3 364 voix d'avance sur Zack Polanski (Verts). Conseil de Camden.",
+          "es": "Sagal Abdi-Wali (Laborista) elegida por 3.364 votos sobre Zack Polanski (Verdes). Ayuntamiento de Camden."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/uk/byelections/holborn-and-st-pancras/",
+          "fr": "/fr/uk/byelections/holborn-and-st-pancras/",
+          "es": "/es/uk/byelections/holborn-and-st-pancras/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "U.K. by-election · Holborn and St Pancras",
+          "fr": "Partielle UK · Holborn and St Pancras",
+          "es": "Parcial R.U. · Holborn and St Pancras"
+        },
+        "call": {
+          "en": "Labour holds Keir Starmer's former seat",
+          "fr": "Le Labour conserve l'ancien siège de Keir Starmer",
+          "es": "El Laborismo conserva el antiguo escaño de Keir Starmer"
+        }
+      }
+    },
+    {
+      "id": "bc-2026-conservative-majority",
+      "domain": "election",
+      "flag": "🇨🇦",
+      "competition": {
+        "en": "British Columbia · Conservative majority",
+        "fr": "Colombie-Britannique · majorité conservatrice",
+        "es": "Columbia Británica · mayoría conservadora"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 24 October vote",
+        "fr": "Appelé avant le vote du 24 octobre",
+        "es": "Anticipado antes de la votación del 24 de octubre"
+      },
+      "model_snapshot": {
+        "subject": "The Conservatives win a majority",
+        "subject_prob": 99.7,
+        "context": {
+          "en": "A Conservative majority at 99.7% the night before. The majority came in larger than projected (64 seats against 56): every pollster understated the Conservatives.",
+          "fr": "Une majorité conservatrice à 99,7 % la veille. Elle est plus large que projeté (64 sièges contre 56) : tous les sondeurs sous-estimaient les conservateurs.",
+          "es": "Una mayoría conservadora al 99,7 % la víspera. Llegó más amplia de lo proyectado (64 escaños frente a 56): todas las encuestadoras subestimaban a los conservadores."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 205481,
+        "note": {
+          "en": "Polymarket's B.C. election winner market, verified at the gamma API after settlement (Conservative resolved YES).",
+          "fr": "Le marché Polymarket du vainqueur de l'élection britanno-colombienne, vérifié à l'API gamma après règlement (conservateurs résolu OUI).",
+          "es": "El mercado de Polymarket del ganador en Columbia Británica, verificado en la API gamma tras la liquidación (conservadores resuelto SÍ)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-10-24",
+        "note": {
+          "en": "Final projection published on the morning of the vote (votescope-web c3fa3742ef).",
+          "fr": "Projection finale publiée le matin du vote (votescope-web c3fa3742ef).",
+          "es": "Proyección final publicada la mañana de la votación (votescope-web c3fa3742ef)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-10-24",
+        "outcome": {
+          "en": "Conservative majority: 64 of 93 seats.",
+          "fr": "Majorité conservatrice : 64 sièges sur 93.",
+          "es": "Mayoría conservadora: 64 de 93 escaños."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/canada/british-columbia/",
+          "fr": "/fr/canada/colombie-britannique/",
+          "es": "/es/canada/columbia-britanica/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "British Columbia · snap election",
+          "fr": "Colombie-Britannique · élection anticipée",
+          "es": "Columbia Británica · elección anticipada"
+        },
+        "call": {
+          "en": "The Conservatives win a majority",
+          "fr": "Les conservateurs obtiennent la majorité",
+          "es": "Los conservadores obtienen la mayoría"
+        }
+      }
+    },
+    {
+      "id": "us-house-2026-democratic-control",
+      "domain": "election",
+      "flag": "🇺🇸",
+      "competition": {
+        "en": "U.S. House · Democratic control",
+        "fr": "Chambre des représentants · contrôle démocrate",
+        "es": "Cámara de Representantes · control demócrata"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 3 November vote",
+        "fr": "Appelé avant le vote du 3 novembre",
+        "es": "Anticipado antes de la votación del 3 de noviembre"
+      },
+      "model_snapshot": {
+        "subject": "Democrats win the House",
+        "subject_prob": 96.4,
+        "context": {
+          "en": "Democrats at 96.4% the night before. Averaged over the whole campaign (May 21 to Election Day), Snowy Owl posted the best two-chamber Brier score in G. Elliott Morris's comparison table, and its final forecast finished second, about 0.001 behind FLIPR, alongside FiftyPlusOne.",
+          "fr": "Les démocrates à 96,4 % la veille. En moyenne sur toute la campagne (du 21 mai au jour du vote), Harfang des neiges obtient le meilleur score de Brier des deux chambres dans le tableau comparatif de G. Elliott Morris, et sa prévision finale termine deuxième, à environ 0,001 de FLIPR, au coude-à-coude avec FiftyPlusOne.",
+          "es": "Los demócratas al 96,4 % la víspera. De media en toda la campaña (del 21 de mayo al día de la votación), Harfang des neiges obtiene la mejor puntuación de Brier de las dos cámaras en la tabla comparativa de G. Elliott Morris, y su pronóstico final queda segundo, a unos 0,001 de FLIPR, junto a FiftyPlusOne."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 63302616,
+        "note": {
+          "en": "Polymarket's House control market, verified at the gamma API after settlement (Democratic resolved YES). Kalshi volume not counted.",
+          "fr": "Le marché Polymarket du contrôle de la Chambre, vérifié à l'API gamma après règlement (démocrates résolu OUI). Volume Kalshi non compté.",
+          "es": "El mercado de Polymarket del control de la Cámara, verificado en la API gamma tras la liquidación (demócratas resuelto SÍ). Volumen de Kalshi no contado."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-11-03",
+        "note": {
+          "en": "Final forecast published on the morning of the vote (votescope-web 048b639583).",
+          "fr": "Prévision finale publiée le matin du vote (votescope-web 048b639583).",
+          "es": "Pronóstico final publicado la mañana de la votación (votescope-web 048b639583)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-11-03",
+        "outcome": {
+          "en": "Democrats won the House majority.",
+          "fr": "Les démocrates obtiennent la majorité à la Chambre.",
+          "es": "Los demócratas obtienen la mayoría en la Cámara."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/us/house/",
+          "fr": "/fr/us/chambre/",
+          "es": "/es/us/house/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "U.S. midterms · House",
+          "fr": "Mi-mandat américaines · Chambre",
+          "es": "Elecciones de medio mandato · Cámara"
+        },
+        "call": {
+          "en": "Democrats win the House",
+          "fr": "Les démocrates remportent la Chambre",
+          "es": "Los demócratas ganan la Cámara"
+        }
+      }
+    },
+    {
+      "id": "us-senate-2026-democratic-control",
+      "domain": "election",
+      "flag": "🇺🇸",
+      "competition": {
+        "en": "U.S. Senate · Democratic control",
+        "fr": "Sénat américain · contrôle démocrate",
+        "es": "Senado de EE. UU. · control demócrata"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 3 November vote",
+        "fr": "Appelé avant le vote du 3 novembre",
+        "es": "Anticipado antes de la votación del 3 de noviembre"
+      },
+      "model_snapshot": {
+        "subject": "Democrats win the Senate",
+        "subject_prob": 81.3,
+        "context": {
+          "en": "Democrats at 81.3% the night before. Race by race, the final Senate forecast scored better than both Polymarket and Kalshi on the Brier score, and it led Polymarket's price history at 30, 14 and 7 days out.",
+          "fr": "Les démocrates à 81,3 % la veille. Course par course, la prévision finale du Sénat obtient un meilleur score de Brier que Polymarket et Kalshi, et devançait l'historique de prix de Polymarket à 30, 14 et 7 jours du vote.",
+          "es": "Los demócratas al 81,3 % la víspera. Contienda por contienda, el pronóstico final del Senado obtiene mejor puntuación de Brier que Polymarket y Kalshi, y superaba el historial de precios de Polymarket a 30, 14 y 7 días de la votación."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 31462948,
+        "note": {
+          "en": "Polymarket's Senate control market, verified at the gamma API after settlement (Democratic resolved YES). Kalshi volume not counted.",
+          "fr": "Le marché Polymarket du contrôle du Sénat, vérifié à l'API gamma après règlement (démocrates résolu OUI). Volume Kalshi non compté.",
+          "es": "El mercado de Polymarket del control del Senado, verificado en la API gamma tras la liquidación (demócratas resuelto SÍ). Volumen de Kalshi no contado."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-11-03",
+        "note": {
+          "en": "Final forecast published on the morning of the vote (votescope-web 048b639583).",
+          "fr": "Prévision finale publiée le matin du vote (votescope-web 048b639583).",
+          "es": "Pronóstico final publicado la mañana de la votación (votescope-web 048b639583)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-11-03",
+        "outcome": {
+          "en": "Democrats won the Senate majority.",
+          "fr": "Les démocrates obtiennent la majorité au Sénat.",
+          "es": "Los demócratas obtienen la mayoría en el Senado."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/us/senate/",
+          "fr": "/fr/us/senat/",
+          "es": "/es/us/senate/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "U.S. midterms · Senate",
+          "fr": "Mi-mandat américaines · Sénat",
+          "es": "Elecciones de medio mandato · Senado"
+        },
+        "call": {
+          "en": "Democrats win the Senate",
+          "fr": "Les démocrates remportent le Sénat",
+          "es": "Los demócratas ganan el Senado"
+        }
+      }
+    },
+    {
+      "id": "us-governors-2026-democratic-edge",
+      "domain": "election",
+      "flag": "🇺🇸",
+      "competition": {
+        "en": "U.S. governors · more Democratic governorships",
+        "fr": "Gouverneurs américains · plus de gouverneurs démocrates",
+        "es": "Gobernadores de EE. UU. · más gobernaciones demócratas"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 3 November vote",
+        "fr": "Appelé avant le vote du 3 novembre",
+        "es": "Anticipado antes de la votación del 3 de noviembre"
+      },
+      "model_snapshot": {
+        "subject": "Democrats hold more governorships after the midterms",
+        "subject_prob": 75.3,
+        "context": {
+          "en": "Democrats at 75.3% to finish with more governorships, with 27.3 projected on average.",
+          "fr": "Les démocrates à 75,3 % de finir avec plus de gouverneurs, 27,3 projetés en moyenne.",
+          "es": "Los demócratas al 75,3 % de terminar con más gobernaciones, 27,3 proyectadas de media."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 124860,
+        "note": {
+          "en": "Polymarket's governorships market, verified at the gamma API after settlement (Democratic resolved YES).",
+          "fr": "Le marché Polymarket des postes de gouverneur, vérifié à l'API gamma après règlement (démocrates résolu OUI).",
+          "es": "El mercado de Polymarket de las gobernaciones, verificado en la API gamma tras la liquidación (demócratas resuelto SÍ)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-11-03",
+        "note": {
+          "en": "Final forecast published on the morning of the vote (votescope-web 048b639583).",
+          "fr": "Prévision finale publiée le matin du vote (votescope-web 048b639583).",
+          "es": "Pronóstico final publicado la mañana de la votación (votescope-web 048b639583)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-11-03",
+        "outcome": {
+          "en": "Democrats hold more governorships than Republicans.",
+          "fr": "Les démocrates détiennent plus de postes de gouverneur que les républicains.",
+          "es": "Los demócratas tienen más gobernaciones que los republicanos."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/us/governors/",
+          "fr": "/fr/us/gouverneurs/",
+          "es": "/es/us/gobernadores/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "U.S. midterms · Governors",
+          "fr": "Mi-mandat américaines · gouverneurs",
+          "es": "Elecciones de medio mandato · gobernadores"
+        },
+        "call": {
+          "en": "Democrats hold more governorships after the midterms",
+          "fr": "Les démocrates détiennent plus de postes de gouverneur après la mi-mandat",
+          "es": "Los demócratas tienen más gobernaciones tras el medio mandato"
+        }
+      }
+    },
+    {
+      "id": "spain-2026-winner",
+      "domain": "election",
+      "flag": "🇪🇸",
+      "competition": {
+        "en": "Spain · general election",
+        "fr": "Espagne · générales",
+        "es": "España · generales"
+      },
+      "call_type": "race_winner",
+      "timing": {
+        "en": "Called before the 29 November vote",
+        "fr": "Appelé avant le vote du 29 novembre",
+        "es": "Anticipado antes de la votación del 29 de noviembre"
+      },
+      "model_snapshot": {
+        "subject": "PP",
+        "subject_prob": 88.1,
+        "context": {
+          "en": "The final projection gave the PP 134 seats, UPN-PP included: exactly its result. PSOE 115 (116), Vox 55 (52), Sumar space 12 (13). Across those four, the total error is 5 seats; the best poll published before the blackout, Sondaxe, missed by 11 in Mapa Electoral's ranking, which uses the same measure. The comparison is not like for like on timing: pollsters were frozen at November 23 by the blackout, while our final run used polls through November 27 published abroad. On November 23 our own error was 15.",
+          "fr": "La projection finale donnait au PP 134 sièges, UPN-PP compris : exactement son résultat. PSOE 115 (116), Vox 55 (52), espace de Sumar 12 (13). Sur ces quatre, l'erreur totale est de 5 sièges ; le meilleur sondage publié avant l'interdiction, Sondaxe, se trompait de 11 dans le classement de Mapa Electoral, qui utilise la même mesure. La comparaison n'est pas égale dans le temps : les sondeurs étaient figés au 23 novembre par l'interdiction, alors que notre dernier calcul utilisait des sondages jusqu'au 27 novembre publiés à l'étranger. Au 23 novembre, notre propre erreur était de 15.",
+          "es": "La proyección final daba al PP 134 escaños, UPN-PP incluido: exactamente su resultado. PSOE 115 (116), Vox 55 (52), espacio de Sumar 12 (13). En esos cuatro, el error total es de 5 escaños; la mejor encuesta publicada antes de la veda, Sondaxe, fallaba por 11 en la clasificación de Mapa Electoral, que usa la misma medida. La comparación no es igual en el tiempo: las encuestadoras quedaron fijadas el 23 de noviembre por la veda, mientras que nuestro último cálculo usaba encuestas hasta el 27 de noviembre publicadas en el extranjero. El 23 de noviembre, nuestro propio error era de 15."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 3954193,
+        "note": {
+          "en": "The Spain general election winner market on Polymarket, verified at the gamma API after settlement (PP resolved YES).",
+          "fr": "Le marché du vainqueur des générales espagnoles chez Polymarket, vérifié à l'API gamma après règlement (PP résolu OUI).",
+          "es": "El mercado del ganador de las generales españolas en Polymarket, verificado en la API gamma tras la liquidación (PP resuelto SÍ)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-11-28",
+        "note": {
+          "en": "Final projection published on November 28, the day before the vote (votescope-web c15b55d282).",
+          "fr": "Projection finale publiée le 28 novembre, la veille du vote (votescope-web c15b55d282).",
+          "es": "Proyección final publicada el 28 de noviembre, la víspera de la votación (votescope-web c15b55d282)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-11-30",
+        "outcome": {
+          "en": "PP 134 seats (132 + 2 UPN-PP), PSOE 116, Vox 52, Sumar space 13. Provisional Interior Ministry count, before the overseas vote (December 4).",
+          "fr": "PP 134 sièges (132 + 2 UPN-PP), PSOE 116, Vox 52, espace de Sumar 13. Dépouillement provisoire du ministère de l'Intérieur, avant le vote de l'étranger (4 décembre).",
+          "es": "PP 134 escaños (132 + 2 UPN-PP), PSOE 116, Vox 52, espacio de Sumar 13. Escrutinio provisional del Ministerio del Interior, antes del voto exterior (4 de diciembre)."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/spain/",
+          "fr": "/fr/spain/",
+          "es": "/es/spain/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "Spain · general election",
+          "fr": "Espagne · élections générales",
+          "es": "España · elecciones generales"
+        },
+        "call": {
+          "en": "The PP finishes first",
+          "fr": "Le PP arrive premier",
+          "es": "El PP queda primero"
+        }
+      }
+    },
+    {
+      "id": "spain-2026-pp-vox-majority",
+      "domain": "election",
+      "flag": "🇪🇸",
+      "competition": {
+        "en": "Spain · PP + Vox majority",
+        "fr": "Espagne · majorité PP + Vox",
+        "es": "España · mayoría PP + Vox"
+      },
+      "call_type": "chamber_status",
+      "timing": {
+        "en": "Called before the 29 November vote",
+        "fr": "Appelé avant le vote du 29 novembre",
+        "es": "Anticipado antes de la votación del 29 de noviembre"
+      },
+      "model_snapshot": {
+        "subject": "PP + Vox majority",
+        "subject_prob": 93.4,
+        "context": {
+          "en": "Right call, with a projected bloc slightly too large: 190 seats against 186 (UPN-PP included). Like almost every pollster, the model had Vox too high (55 against 52).",
+          "fr": "Bon appel, avec un bloc projeté un peu trop large : 190 sièges contre 186 (UPN-PP compris). Comme presque tous les sondeurs, le modèle surestimait Vox (55 contre 52).",
+          "es": "Acierto, con un bloque proyectado algo amplio: 190 escaños frente a 186 (UPN-PP incluido). Como casi todas las encuestadoras, el modelo sobrestimaba a Vox (55 frente a 52)."
+        }
+      },
+      "market": {
+        "available": true,
+        "volume_usd": 325404,
+        "note": {
+          "en": "Polymarket's PP + Vox majority market, verified at the gamma API after settlement (resolved YES).",
+          "fr": "Le marché Polymarket de la majorité PP + Vox, vérifié à l'API gamma après règlement (résolu OUI).",
+          "es": "El mercado de Polymarket de la mayoría PP + Vox, verificado en la API gamma tras la liquidación (resuelto SÍ)."
+        }
+      },
+      "proof": {
+        "commit_date": "2026-11-28",
+        "note": {
+          "en": "Final projection published on November 28, the day before the vote (votescope-web c15b55d282).",
+          "fr": "Projection finale publiée le 28 novembre, la veille du vote (votescope-web c15b55d282).",
+          "es": "Proyección final publicada el 28 de noviembre, la víspera de la votación (votescope-web c15b55d282)."
+        }
+      },
+      "result": {
+        "status": "correct",
+        "date": "2026-11-30",
+        "outcome": {
+          "en": "PP and Vox: 186 seats with UPN-PP, ten above the 176 majority. Provisional Interior Ministry count.",
+          "fr": "PP et Vox : 186 sièges avec UPN-PP, dix de plus que la majorité de 176. Dépouillement provisoire du ministère de l'Intérieur.",
+          "es": "PP y Vox: 186 escaños con UPN-PP, diez por encima de la mayoría de 176. Escrutinio provisional del Ministerio del Interior."
+        }
+      },
+      "links": {
+        "votescope": {
+          "en": "/en/spain/",
+          "fr": "/fr/spain/",
+          "es": "/es/spain/"
+        }
+      },
+      "text": {
+        "title": {
+          "en": "Spain · PP + Vox majority",
+          "fr": "Espagne · majorité PP + Vox",
+          "es": "España · mayoría PP + Vox"
+        },
+        "call": {
+          "en": "PP and Vox win an absolute majority",
+          "fr": "PP et Vox obtiennent la majorité absolue",
+          "es": "PP y Vox logran la mayoría absoluta"
         }
       }
     }

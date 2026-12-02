@@ -4,6 +4,12 @@ import UsPresidentDesk from '../../../components/UsPresidentDesk.astro';
 import latest from '../../../../web_data/us-president/latest.json';
 
 const meta = (latest as any).meta;
+const demLead = (latest as any).primary.dem.standings.find((candidate: { status: string }) => candidate.status !== "ineligible") ?? (latest as any).primary.dem.standings[0];
+const repLead = (latest as any).primary.rep.standings.find((candidate: { status: string }) => candidate.status !== "ineligible") ?? (latest as any).primary.rep.standings[0];
+const demLeadName = demLead.name;
+const repLeadName = repLead.name;
+const demLeadShare = demLead.share.toFixed(1).replace('.', ',');
+const repLeadShare = repLead.share.toFixed(1).replace('.', ',');
 const canonical = 'https://vote-scope.com/fr/us/presidentielle/';
 const alternates = {
   en: 'https://vote-scope.com/en/us/president/',
@@ -13,12 +19,12 @@ const alternates = {
 ---
 
 <EditorialLayout
-  title="Présidentielle américaine 2028 — Primaire invisible et collège électoral — Vote-Scope"
-  description={`Agrégat pondéré qualité des sondages de primaire de la présidentielle US 2028 (DEM et REP), scénarios de champ, premiers États et carte du collège électoral. ${meta.n_primary_polls} sondages, run du ${meta.run_date}.`}
+  title="Présidentielle américaine 2028 : sondages des primaires démocrate et républicaine | Vote-Scope"
+  description={`Moyenne des sondages des primaires américaines de 2028 : ${repLeadName} mène chez les républicains (${repLeadShare} %) et ${demLeadName} chez les démocrates (${demLeadShare} %). Les candidats, le calendrier des débats et la carte électorale.`}
   canonical={canonical}
   lang="fr"
   currentPage="us"
-  ogImage="https://vote-scope.com/og/vote-scope.png"
+  ogImage="https://vote-scope.com/og/share/projection/us-president/fr.png"
   alternates={alternates}
   jsonLd={[
     {

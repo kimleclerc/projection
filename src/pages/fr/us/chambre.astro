@@ -3,19 +3,18 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import PolymarketEmbed from '../../../components/PolymarketEmbed.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import houseMeta from '../../../../web_data/us-house/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
 
+// Entre deux élections depuis le 30 nov. 2026 : projection de 2028 sur la base
+// des résultats du 3 novembre 2026 (voir jurisdictions.ts).
 const j = jurisdictions.usHouse;
 const canonical = 'https://vote-scope.com/fr/us/chambre/';
 const alternates = {
   en: 'https://vote-scope.com/en/us/house/',
-  fr: canonical,
+  fr: 'https://vote-scope.com/fr/us/chambre/',
+  es: 'https://vote-scope.com/es/us/house/',
 };
 ---
 
@@ -31,13 +30,12 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'Projection Chambre des représentants 2026',
+      name: 'Projection de la Chambre des États-Unis 2028',
       description: j.metaDescription.fr,
       url: canonical,
       dateModified: houseMeta.meta.run_date,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
-      license: 'https://vote-scope.com/fr/conditions/',
       isAccessibleForFree: true,
       distribution: { '@type': 'DataDownload', contentUrl: 'https://vote-scope.com/web_data/us-house/latest.json', encodingFormat: 'application/json' },
     },
@@ -47,22 +45,48 @@ const alternates = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/fr/' },
         { '@type': 'ListItem', position: 2, name: 'États-Unis', item: 'https://vote-scope.com/fr/us/' },
-        { '@type': 'ListItem', position: 3, name: 'Chambre des représentants', item: canonical },
+        { '@type': 'ListItem', position: 3, name: 'Projection de la Chambre', item: canonical },
       ],
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="fr"><Fragment slot="markets"><ForecastCompareLinks locale="fr" chamber="house" /><KalshiBoard locale="fr" chamber="house" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="fr" {...raceEditorial.usHouse.fr} /></Fragment></ProjectionEngine>
-  <div class="container" style="max-width:1080px;margin-inline:auto;padding-inline:1.5rem;">
-    <PolymarketEmbed slug="will-the-democratic-party-control-the-house-after-the-2026-midterm-elections" title="Chambre 2026 — contrôle du parti" />
-  </div>
-
+  <ProjectionEngine jurisdiction={j} locale="fr" />
+  <MethodologyNote
+    title="Une projection sans nouveau sondage, pour l’instant"
+    body="Aucun sondage national sur la Chambre n’a été publié depuis les mi-mandats du 3 novembre 2026. D’ici le premier, la projection part du résultat de 2026 dans chaque district, avec l’incertitude que montrent habituellement les sondages dans les mois qui suivent une élection."
+    bullets={[
+      "Le point de départ est le décompte du 3 novembre 2026 : 260 sièges démocrates, 175 républicains. Les résultats certifiés peuvent encore déplacer quelques écarts.",
+      "Les districts sont ceux de 2026. Les cartes redessinées avant 2028 seront ajoutées à mesure que les États les adoptent.",
+      "La projection répond à une seule question : qui contrôlerait la Chambre si l’on votait aujourd’hui. Elle bougera dès que les sondeurs publieront de nouveau.",
+    ]}
+  />
   <RidingsCta
-    eyebrow="Profil de district"
+    eyebrow="3 novembre 2026"
+    title="Les démocrates remportent la Chambre"
+    blurb="Les résultats des mi-mandats de 2026, chambre par chambre, les sièges qui ont changé de camp et notre dernière projection avant le vote."
+    href="/fr/us/"
+    cta="Voir les résultats de 2026"
+  />
+  <RidingsCta
+    eyebrow="Sondages de 2026"
+    title="Ce que disait le vote générique"
+    blurb="Chaque sondage national sur la Chambre du cycle 2026, avec notre dernière estimation avant le vote, archivés tels qu’ils étaient la veille du scrutin."
+    href="/fr/us/chambre/sondages/2026/"
+    cta="Voir les sondages de 2026"
+  />
+  <RidingsCta
+    eyebrow="2028"
+    title="La course à la présidence est lancée"
+    blurb="La Chambre est élue le même jour que le président. Les sondages des primaires dans les deux partis et la carte du collège électoral."
+    href="/fr/us/presidentielle/"
+    cta="Ouvrir la présidentielle 2028"
+  />
+  <RidingsCta
+    eyebrow="Fiche de district"
     title="Les 435 districts"
-    blurb="Projection, titulaire du siège, candidatures 2026, tête de la primaire quand elle est sondée, impact du redécoupage 2025-2026 — pour chacun des 435 districts de la Chambre."
+    blurb="La projection pour 2028, le résultat de 2026 et les districts voisins, pour chacun des 435 districts de la Chambre."
     href="/fr/us/chambre/districts/"
     cta="Parcourir les 435 districts"
   />
-  <NewsletterCta lang="fr" placement="chambre" />
+  <NewsletterCta lang="fr" placement="house" />
 </EditorialLayout>

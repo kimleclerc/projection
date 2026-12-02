@@ -37,7 +37,7 @@ export const FOLLOW_ELECTIONS: Record<string, { label: Record<Lang, string>; rou
     route: { fr: '/fr/us/senat/sieges/', en: '/en/us/senate/seats/', es: '/es/us/senate/escanos/' },
   },
   'us-governor': {
-    label: { fr: 'États-Unis, gouverneurs (3 novembre)', en: 'United States, governors (November 3)', es: 'Estados Unidos, gobernadores (3 de noviembre)' },
+    label: { fr: 'États-Unis, gouverneurs (7 novembre 2028)', en: 'United States, governors (November 7, 2028)', es: 'Estados Unidos, gobernadores (7 de noviembre de 2028)' },
     route: { fr: '/fr/us/gouverneurs/courses/', en: '/en/us/governors/races/', es: '/es/us/gobernadores/carreras/' },
   },
 };

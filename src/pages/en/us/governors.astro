@@ -3,13 +3,12 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import governorMeta from '../../../../web_data/us-governor/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
 
+// Entre deux élections depuis le 1er déc. 2026 : projection des courses de
+// 2028 sur la base des derniers résultats (voir jurisdictions.ts).
 const j = jurisdictions.usGovernor;
 const canonical = 'https://vote-scope.com/en/us/governors/';
 const alternates = {
@@ -31,7 +30,7 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: '2026 U.S. Governor Projection',
+      name: '2028 U.S. Governor Projection',
       description: j.metaDescription.en,
       url: canonical,
       dateModified: governorMeta.meta.run_date,
@@ -52,14 +51,50 @@ const alternates = {
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="en"><Fragment slot="markets"><ForecastCompareLinks locale="en" chamber="governor" /><KalshiBoard locale="en" chamber="governor" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="en" {...raceEditorial.usGovernor.en} /></Fragment></ProjectionEngine>
-
+  <ProjectionEngine jurisdiction={j} locale="en" />
+  <MethodologyNote
+    title="A projection with no polls yet"
+    body="No poll of the 2028 governor races has been published yet. Until the first ones, the projection starts from each state’s latest result and from the national mood measured in the House vote of November 3, 2026, with the wide uncertainty of a race still two years away."
+    bullets={[
+      "Nine of the eleven states last voted in 2024; New Hampshire and Vermont, where governors serve two-year terms, voted on November 3, 2026. Those results are not yet certified everywhere.",
+      "Montana (Greg Gianforte, term-limited) and Utah (Spencer Cox, not running) are open seats: the previous result counts for little there, and the state’s partisan lean counts for more.",
+      "The other nine governors may run again; Mike Braun (Indiana) and Mike Kehoe (Missouri) have said they will. A retirement would turn the race into an open seat.",
+    ]}
+  />
+  <RidingsCta
+    eyebrow="November 3, 2026"
+    title="Democrats now hold 30 of the 50 governorships"
+    blurb="The results of the 36 governor races of 2026, the seats that changed hands, and our final forecast before the vote."
+    href="/en/us/"
+    cta="See the 2026 results"
+  />
+  <RidingsCta
+    eyebrow="2026 polls"
+    title="What the polls said in 2026"
+    blurb="Every poll of the 36 governor races of 2026, with our final pre-election estimate, archived as it stood on the eve of the vote."
+    href="/en/us/governors/polls/2026/"
+    cta="See the 2026 polls"
+  />
+  <RidingsCta
+    eyebrow="November 2, 2027"
+    title="Kentucky, Louisiana and Mississippi first"
+    blurb="Three states elect their governor a year before the others. Incumbents, candidates and past results."
+    href="/en/us/governors-2027/"
+    cta="See the 2027 races"
+  />
   <RidingsCta
     eyebrow="Race profile"
-    title="Governor races, state by state"
-    blurb="Projection, previous result, race rating and nearby contests — for each of the 36 states electing a governor in 2026, including the 18 open seats."
+    title="The 11 races of 2028, state by state"
+    blurb="The 2028 projection, the latest result and the incumbent’s status, for each of the 11 states electing a governor on November 7, 2028."
     href="/en/us/governors/races/"
-    cta="Browse all 36 races"
+    cta="Browse the 11 races"
+  />
+  <RidingsCta
+    eyebrow="After the 2026 midterms"
+    title="The 10 best U.S. election forecast models"
+    blurb="Which forecasters called the 2026 midterms best, race by race, and where our own model stands."
+    href="/en/us/best-election-forecasts/"
+    cta="See the ranking"
   />
   <NewsletterCta lang="en" placement="governors" />
 </EditorialLayout>

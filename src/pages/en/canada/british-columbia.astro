@@ -3,8 +3,6 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import { raceEditorial } from '../../../data/raceEditorial';
 import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import bcMeta from '../../../../web_data/british-columbia/latest.json';
@@ -47,28 +45,34 @@ const alternates = { en: 'https://vote-scope.com/en/canada/british-columbia/', f
     },
   ]}
 >
-  <RidingsCta
-    eyebrow="Election night · Saturday, October 24"
-    title="Live results from 8 p.m. Pacific"
-    blurb="The count in all 93 ridings, seats and winners called the moment the result is certain — and the races that will wait for the final count, a week later."
-    href="/en/canada/british-columbia/results/"
-    cta="Open the results page"
-  />
-  <ProjectionEngine jurisdiction={j} locale="en"><Fragment slot="narrative"><RaceNarrative locale="en" {...raceEditorial.britishColumbia.en} /></Fragment></ProjectionEngine>
+  <ProjectionEngine jurisdiction={j} locale="en" />
   <MethodologyNote
-    title="What the model assumes, and what it does not claim"
-    body="Two of the parties in this projection did not exist at the 2024 election, and twenty of the forty-four MLAs elected as Conservatives have left that caucus at least once since—some of them returning days later. The assumptions filling those two gaps are exploratory, and are stated here rather than dissolved into a number."
+    title="A projection with no new polls yet"
+    body="No poll of British Columbia voting intention has been published since the October 24, 2026 election. Until the first one, the projection starts from the official result in each of the 93 ridings, with the uncertainty polls usually show in the months after an election."
     bullets={[
-      "OneBC has no 2024 baseline. Its provincial support is spread across ridings by a measured affinity — the 2024 Conservative share — a third of which is deliberately left flat, because nobody knows where the party is strong.",
-      "CentreBC loses seven of its eight MLAs, who returned to the Conservatives on September 22; Elenore Sturko stays and takes over as leader, with a slate of centrist candidates. The model keeps the share polls give CentreBC, spread by the 2020 Liberal vote, and credits Sturko with an incumbent’s personal vote in Surrey-Cloverdale. Those polls predate the seven departures: the next ones will show what CentreBC is worth without them.",
-      "The personal-vote premium for an incumbent stripped of a major label is 11.7 points, measured on five 2024 cases — five incumbents who CHOSE to run, while fifteen others stood down. It is an order of magnitude, not a settled calibration.",
-      "The probabilities shown are conditional on these assumptions. They will move as candidates are nominated and as pollsters start naming these parties on their questionnaires.",
+      "The starting point is Elections BC’s final count: Conservatives 47.7%, NDP 37.6%, Greens 11.2%, with 64, 27 and 2 seats.",
+      "In past elections in British Columbia, Quebec, Ontario and Canada, the first six months of polls moved each party by about 2.6 points on average from its result. The ranges shown use 3 points.",
+      "The projection answers one question: who would win if the election were held today. It will move as soon as pollsters publish again.",
     ]}
+  />
+  <RidingsCta
+    eyebrow="October 24, 2026"
+    title="The Conservatives win a majority"
+    blurb="The count in all 93 ridings, the seats and the popular vote from the last election, as reported on election night and in the final count."
+    href="/en/canada/british-columbia/results/"
+    cta="See the 2026 results"
+  />
+  <RidingsCta
+    eyebrow="2026 polls and forecast"
+    title="What the polls and our forecast said"
+    blurb="Every poll of the 2026 campaign and our final pre-election estimate, archived as they stood on the eve of the vote. Our track record sets our calls against the results."
+    href="/en/canada/british-columbia/polls/2026/"
+    cta="See the 2026 polls"
   />
   <RidingsCta
     eyebrow="Riding profile"
     title="Go into a single riding"
-    blurb="Projection, sitting member and the label they were elected under, 2024 candidates, projection history and neighbouring ridings — for each of the 93 seats."
+    blurb="Projection, the MLA elected on October 24, the 2026 result and neighbouring ridings, for each of the 93 seats."
     href="/en/canada/british-columbia/ridings/"
     cta="Browse all 93 ridings"
   />

@@ -3,26 +3,24 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import PolymarketEmbed from '../../../components/PolymarketEmbed.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import senateMeta from '../../../../web_data/us-senate/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
 
+// Entre deux élections depuis le 1er déc. 2026 : projection des sénatoriales
+// du 7 novembre 2028 (voir jurisdictions.ts).
 const j = jurisdictions.usSenate;
 const canonical = 'https://vote-scope.com/es/us/senate/';
 const alternates = {
   en: 'https://vote-scope.com/en/us/senate/',
   fr: 'https://vote-scope.com/fr/us/senat/',
-  es: canonical,
+  es: 'https://vote-scope.com/es/us/senate/',
 };
 ---
 
 <EditorialLayout
-  title={j.pageTitle.es ?? j.pageTitle.en}
-  description={j.metaDescription.es ?? j.metaDescription.en}
+  title={j.pageTitle.es}
+  description={j.metaDescription.es}
   canonical={canonical}
   lang="es"
   currentPage={j.currentPage}
@@ -32,14 +30,13 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'Proyección Senado de EE. UU. 2026',
-      description: j.metaDescription.es ?? j.metaDescription.en,
+      name: 'Proyección Senado de EE. UU. 2028',
+      description: j.metaDescription.es,
       url: canonical,
       dateModified: senateMeta.meta.run_date,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
       isAccessibleForFree: true,
-      license: 'https://vote-scope.com/es/terminos/',
       distribution: { '@type': 'DataDownload', contentUrl: 'https://vote-scope.com/web_data/us-senate/latest.json', encodingFormat: 'application/json' },
     },
     {
@@ -48,22 +45,56 @@ const alternates = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/es/' },
         { '@type': 'ListItem', position: 2, name: 'EE. UU.', item: 'https://vote-scope.com/es/us/' },
-        { '@type': 'ListItem', position: 3, name: 'Senado de EE. UU.', item: canonical },
+        { '@type': 'ListItem', position: 3, name: 'Proyección del Senado', item: canonical },
       ],
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="es"><Fragment slot="markets"><ForecastCompareLinks locale="es" chamber="senate" /><KalshiBoard locale="es" chamber="senate" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="es" {...raceEditorial.usSenate.es} /></Fragment></ProjectionEngine>
-  <div class="container" style="max-width:1080px;margin-inline:auto;padding-inline:1.5rem;">
-    <PolymarketEmbed slug="will-the-democratic-party-control-the-senate-after-the-2026-midterm-elections" title="Senado 2026 — control del partido" />
-  </div>
-
+  <ProjectionEngine jurisdiction={j} locale="es" />
+  <MethodologyNote
+    title="Una proyección todavía sin nuevas encuestas"
+    body="No se ha publicado ninguna encuesta sobre las contiendas al Senado de 2028 desde las intermedias del 3 de noviembre de 2026. Hasta la primera, cada escaño parte de su última elección, ajustada al clima nacional medido por el voto a la Cámara de 2026, con la incertidumbre que suelen mostrar las encuestas mucho antes de una elección."
+    bullets={[
+      "El 7 de noviembre de 2028 están en juego 35 escaños: los 34 elegidos en 2022, más el escaño de Marsha Blackburn en Tennessee, ahora gobernadora. Los otros 65 senadores siguen en el cargo.",
+      "Cada escaño parte de su última elección: 2022 para la mayoría, las elecciones especiales de 2026 en Florida y Ohio, 2024 en Tennessee.",
+      "El clima nacional parte del voto a la Cámara del 3 de noviembre de 2026, contado solo en los distritos donde un demócrata se enfrentaba a un republicano: unos 12 puntos de ventaja demócrata. Los distritos sin rival inflarían esa cifra.",
+      "Aún no se conocen las candidaturas: la proyección juzga los escaños, no a los candidatos. Se moverá con las primeras encuestas y los primeros anuncios.",
+    ]}
+  />
   <RidingsCta
-    eyebrow="Perfil de escaño"
-    title="Las contiendas al Senado, estado por estado"
-    blurb="Proyección, resultado de referencia, clasificación de la carrera, escaños competitivos cercanos — para cada una de las 35 carreras contestadas en 2026 (33 regulares Clase III + 2 extraordinarias)."
+    eyebrow="3 de noviembre de 2026"
+    title="Los demócratas recuperan el Senado"
+    blurb="Los resultados de las intermedias de 2026, cámara por cámara, los escaños que cambiaron de manos y nuestra última proyección antes del voto."
+    href="/es/us/"
+    cta="Ver los resultados de 2026"
+  />
+  <RidingsCta
+    eyebrow="Encuestas de 2026"
+    title="Lo que decían las encuestas"
+    blurb="Todas las encuestas al Senado del ciclo 2026, con nuestra última estimación antes del voto, archivadas tal como estaban la víspera de la elección."
+    href="/es/us/senate/sondeos/2026/"
+    cta="Ver las encuestas de 2026"
+  />
+  <RidingsCta
+    eyebrow="2028"
+    title="La carrera presidencial ha comenzado"
+    blurb="Un tercio del Senado se elige el mismo día que el presidente. Las encuestas de las primarias en ambos partidos y el mapa del colegio electoral."
+    href="/es/us/presidencial/"
+    cta="Abrir la presidencial 2028"
+  />
+  <RidingsCta
+    eyebrow="Perfil del escaño"
+    title="Las 35 contiendas de 2028"
+    blurb="La proyección y los escaños competitivos cercanos, para cada una de las 35 contiendas al Senado del 7 de noviembre de 2028."
     href="/es/us/senate/escanos/"
-    cta="Explorar las 35 carreras"
+    cta="Ver las 35 contiendas"
+  />
+  <RidingsCta
+    eyebrow="Tras las intermedias de 2026"
+    title="Los 10 mejores modelos de pronóstico de EE. UU."
+    blurb="Qué pronosticadores acertaron más en las intermedias de 2026, contienda por contienda, y dónde queda nuestro propio modelo."
+    href="/es/us/mejores-modelos-de-pronostico/"
+    cta="Ver la clasificación"
   />
   <NewsletterCta lang="es" placement="senate" />
 </EditorialLayout>

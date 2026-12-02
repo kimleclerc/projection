@@ -3,19 +3,18 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
-import PolymarketEmbed from '../../../components/PolymarketEmbed.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import senateMeta from '../../../../web_data/us-senate/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
 
+// Entre deux élections depuis le 1er déc. 2026 : projection des sénatoriales
+// du 7 novembre 2028 (voir jurisdictions.ts).
 const j = jurisdictions.usSenate;
 const canonical = 'https://vote-scope.com/fr/us/senat/';
 const alternates = {
   en: 'https://vote-scope.com/en/us/senate/',
-  fr: canonical,
+  fr: 'https://vote-scope.com/fr/us/senat/',
+  es: 'https://vote-scope.com/es/us/senate/',
 };
 ---
 
@@ -31,13 +30,12 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'Projection Sénat américain 2026',
+      name: 'Projection du Sénat des États-Unis 2028',
       description: j.metaDescription.fr,
       url: canonical,
       dateModified: senateMeta.meta.run_date,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
-      license: 'https://vote-scope.com/fr/conditions/',
       isAccessibleForFree: true,
       distribution: { '@type': 'DataDownload', contentUrl: 'https://vote-scope.com/web_data/us-senate/latest.json', encodingFormat: 'application/json' },
     },
@@ -47,22 +45,56 @@ const alternates = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Vote-Scope', item: 'https://vote-scope.com/fr/' },
         { '@type': 'ListItem', position: 2, name: 'États-Unis', item: 'https://vote-scope.com/fr/us/' },
-        { '@type': 'ListItem', position: 3, name: 'Sénat américain', item: canonical },
+        { '@type': 'ListItem', position: 3, name: 'Projection du Sénat', item: canonical },
       ],
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="fr"><Fragment slot="markets"><ForecastCompareLinks locale="fr" chamber="senate" /><KalshiBoard locale="fr" chamber="senate" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="fr" {...raceEditorial.usSenate.fr} /></Fragment></ProjectionEngine>
-  <div class="container" style="max-width:1080px;margin-inline:auto;padding-inline:1.5rem;">
-    <PolymarketEmbed slug="will-the-democratic-party-control-the-senate-after-the-2026-midterm-elections" title="Sénat 2026 — contrôle du parti" />
-  </div>
-
+  <ProjectionEngine jurisdiction={j} locale="fr" />
+  <MethodologyNote
+    title="Une projection sans nouveau sondage, pour l’instant"
+    body="Aucun sondage n’a été publié sur les courses sénatoriales de 2028 depuis les mi-mandats du 3 novembre 2026. D’ici le premier, chaque siège part de son dernier scrutin, ajusté au climat national mesuré par le vote à la Chambre de 2026, avec l’incertitude que montrent habituellement les sondages longtemps avant une élection."
+    bullets={[
+      "Le 7 novembre 2028, 35 sièges sont en jeu : les 34 sièges élus en 2022, plus le siège de Marsha Blackburn au Tennessee, devenue gouverneure. Les 65 autres sénateurs restent en poste.",
+      "Chaque siège part de son dernier scrutin : 2022 pour la plupart, les partielles de 2026 en Floride et en Ohio, 2024 au Tennessee.",
+      "Le climat national part du vote à la Chambre du 3 novembre 2026, compté dans les seuls districts où démocrates et républicains s’affrontaient : environ 12 points d’avance démocrate. Les districts sans adversaire gonfleraient ce chiffre.",
+      "Les candidatures ne sont pas encore connues : la projection juge les sièges, pas les candidats. Elle bougera avec les premiers sondages et les premières annonces.",
+    ]}
+  />
+  <RidingsCta
+    eyebrow="3 novembre 2026"
+    title="Les démocrates reprennent le Sénat"
+    blurb="Les résultats des mi-mandats de 2026, chambre par chambre, les sièges qui ont changé de mains et notre dernière projection avant le vote."
+    href="/fr/us/"
+    cta="Voir les résultats de 2026"
+  />
+  <RidingsCta
+    eyebrow="Sondages de 2026"
+    title="Ce que disaient les sondages"
+    blurb="Chaque sondage sénatorial du cycle 2026, avec notre dernière estimation avant le vote, archivés tels qu’ils étaient la veille du scrutin."
+    href="/fr/us/senat/sondages/2026/"
+    cta="Voir les sondages de 2026"
+  />
+  <RidingsCta
+    eyebrow="2028"
+    title="La course à la présidence est lancée"
+    blurb="Le tiers du Sénat est renouvelé le même jour que la présidence. Les sondages des primaires dans les deux partis et la carte du collège électoral."
+    href="/fr/us/presidentielle/"
+    cta="Ouvrir la présidentielle 2028"
+  />
   <RidingsCta
     eyebrow="Profil de siège"
-    title="Les courses au Sénat, État par État"
-    blurb="Projection, résultat de référence, classement de la course, sièges compétitifs voisins — pour chacune des 35 courses contestées en 2026 (33 régulières Classe III + 2 partielles)."
+    title="Les 35 courses de 2028"
+    blurb="La projection et les sièges compétitifs voisins, pour chacune des 35 courses sénatoriales du 7 novembre 2028."
     href="/fr/us/senat/sieges/"
     cta="Parcourir les 35 courses"
+  />
+  <RidingsCta
+    eyebrow="Après les mi-mandats de 2026"
+    title="Les 10 meilleurs modèles de prévision américains"
+    blurb="Quels prévisionnistes ont le mieux vu les mi-mandats de 2026, course par course, et où se situe notre propre modèle."
+    href="/fr/us/meilleurs-modeles-de-prevision/"
+    cta="Voir le classement"
   />
   <NewsletterCta lang="fr" placement="senat" />
 </EditorialLayout>

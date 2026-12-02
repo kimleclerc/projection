@@ -2,23 +2,36 @@
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
 import { getAllUSGovernorRaces } from '../../../../../lib/riding-adapters/us-governor';
+import GovernorOffCycle from '../../../../../components/GovernorOffCycle.astro';
+import { offCycleGovernorStates, type OffCycleGovernorState } from '../../../../../lib/us-governor-off-cycle';
 
 export function getStaticPaths() {
-  return getAllUSGovernorRaces().map((data) => ({
-    params: { id: data.slug },
-    props: { data },
+  // États sans élection du gouverneur en 2028 : leurs adresses de 2026 restent servies.
+  const off = offCycleGovernorStates().map((state) => ({
+    params: { id: state.slug },
+    props: { data: undefined, off: state },
   }));
+  return [...getAllUSGovernorRaces().map((data) => ({
+    params: { id: data.slug },
+    props: { data, off: undefined },
+  })), ...off];
 }
 
-const { data } = Astro.props;
+const { off } = Astro.props as { off?: OffCycleGovernorState };
+const data = (Astro.props.data ?? {
+  slug: off!.slug, province: off!.province,
+  name: { en: off!.name.en, fr: off!.name.fr },
+}) as NonNullable<typeof Astro.props.data>;
 const canonical = `https://vote-scope.com/es/us/gobernadores/carreras/${data.slug}/`;
-const title = `${data.name.en} — gobernación 2026 — Vote-Scope`;
-const description = `Proyección de Vote-Scope para la gobernación de ${data.name.en}: voto, probabilidad de victoria, resultado anterior y si el puesto queda abierto.`;
+const title = `${data.name.en} — gobernación 2028 — Vote-Scope`;
+const description = `Gobernación de ${data.name.en}, 7 de noviembre de 2028: nuestra proyección, probabilidad de victoria, último resultado y si el puesto queda abierto.`;
+const offTitle = off ? `${off.name.en}: sin elección a gobernador en 2028 — Vote-Scope` : title;
+const offDescription = off ? `${off.name.en} no elige gobernador el 7 de noviembre de 2028; su última elección fue el 3 de noviembre de 2026 y la próxima será en 2030.` : description;
 ---
 
 <EditorialLayout
-  title={title}
-  description={description}
+  title={offTitle}
+  description={offDescription}
   canonical={canonical}
   lang="es"
   currentPage="us"
@@ -49,5 +62,5 @@ const description = `Proyección de Vote-Scope para la gobernación de ${data.na
     },
   ]}
 >
-  <RidingPage data={data} lang="es" />
+  {off ? <GovernorOffCycle state={off} lang="es" /> : <RidingPage data={data} lang="es" />}
 </EditorialLayout>

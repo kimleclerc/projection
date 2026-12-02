@@ -9,9 +9,25 @@ export interface JurisdictionLocalized {
   es?: string;
 }
 
+/** Phase d'une juridiction dans son cycle électoral. Déclarée ici, lue par
+ *  chaque page (hub, fiches) — et non déduite de la présence d'un fichier :
+ *  - campaign : projection, candidatures, direct annoncé ;
+ *  - night    : soirée électorale en direct ;
+ *  - results  : le scrutin est tenu, les fiches ouvrent sur le résultat ;
+ *  - between  : nouveau cycle, projection du prochain scrutin sur la base du
+ *               dernier, comme l'Ontario et le fédéral.
+ *  Absente = pas de phase déclarée (comportement historique des pages). */
+export type ElectionPhase = 'campaign' | 'night' | 'results' | 'between';
+
 export interface Jurisdiction {
   /** Internal id, stable. */
   id: string;
+  /** Phase déclarée (voir ElectionPhase). */
+  phase?: ElectionPhase;
+  /** Cycle que web_data/<dataPath>/ doit servir dans cette phase : le build
+   *  échoue si les données publiées ne le portent pas (phase et données
+   *  basculent ensemble, jamais l'une sans l'autre). */
+  expectedCycle?: string;
   /** Path under web_data/, e.g. "federal" → /web_data/federal/latest.json. */
   dataPath: string;
   /** GeoJSON path for the riding map. */
@@ -150,6 +166,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
 
   britishColumbia: {
     id: 'british-columbia',
+    // Entre deux élections depuis le 30 novembre 2026 : projection du scrutin
+    // du 19 octobre 2030 sur la base des résultats officiels du 24 octobre
+    // 2026 (dépouillement final). Les sondages et la projection de la veille
+    // de 2026 sont archivés dans src/data/british-columbia-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'bc_45',
     dataPath: 'british-columbia',
     geoPath: 'british-columbia',
     heroTitle: {
@@ -168,45 +190,52 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Fuentes: Elections BC, sondeadoras públicas',
     },
     mapSubtitle: {
-      fr: 'Projection par circonscription fondée sur les résultats de 2024, les sondages provinciaux et les ajustements régionaux. Le scrutin de 2024 s\'est tenu sur la carte actuelle à 93 sièges.',
-      en: 'Riding projection based on the 2024 results, provincial polling and regional adjustments. The 2024 election was fought on the current 93-seat map.',
-      es: 'Proyección por distrito basada en los resultados de 2024, las encuestas provinciales y los ajustes regionales. La elección de 2024 se celebró con el mapa actual de 93 escaños.',
+      fr: 'Projection par circonscription à partir des résultats officiels du 24 octobre 2026. Aucun sondage n’a encore été publié depuis le scrutin : la projection bougera avec les premiers.',
+      en: 'Riding projection built on the official October 24, 2026 results. No poll has been published since the election yet: the projection will move with the first ones.',
+      es: 'Proyección por distrito a partir de los resultados oficiales del 24 de octubre de 2026. Aún no se ha publicado ninguna encuesta desde la elección: la proyección se moverá con las primeras.',
     },
     pageTitle: {
-      fr: 'Élections Colombie-Britannique 2026 : sondages et projection du 24 octobre — Vote-Scope',
-      en: 'BC Election 2026: Polls & Forecast for October 24 — Vote-Scope',
-      es: 'Elecciones provinciales de Columbia Británica 2026: encuestas y pronóstico — Vote-Scope',
+      fr: 'Qui va gagner les prochaines élections en Colombie-Britannique ? — Vote-Scope',
+      en: 'Who Will Win the Next BC Election? — Vote-Scope',
+      es: '¿Quién ganará las próximas elecciones de Columbia Británica? — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Élections anticipées en Colombie-Britannique le 24 octobre 2026 : sondages agrégés et projection des 93 circonscriptions. Le NPD de David Eby face aux conservateurs, rejoints par sept députés de CentreBC, à CentreBC d’Elenore Sturko et à OneBC, après un mois de défections sans précédent. Mise à jour à chaque sondage.',
-      en: 'BC election 2026 on October 24: polls and seat forecast for all 93 ridings. David Eby’s NDP against the BC Conservatives, rejoined by seven CentreBC MLAs, Elenore Sturko’s CentreBC and OneBC after a month of unprecedented defections. Updated with every new poll.',
-      es: 'Elecciones provinciales anticipadas en Columbia Británica el 24 de octubre de 2026: encuestas y pronóstico de los 93 distritos. El NDP de David Eby frente a los conservadores, a los que se han sumado siete diputados de CentreBC, el CentreBC de Elenore Sturko y OneBC, tras un mes de deserciones sin precedentes. Actualizado con cada encuesta.',
+      fr: 'Qui gagnerait si la Colombie-Britannique votait aujourd’hui ? Projection des 93 circonscriptions sur la base de l’élection du 24 octobre 2026, remportée par les conservateurs, et probabilités de majorité. Prochain scrutin : 19 octobre 2030.',
+      en: 'Who would win if British Columbia voted today? All 93 ridings projected from the October 24, 2026 election, won by the Conservatives, with majority odds. Next election: October 19, 2030.',
+      es: '¿Quién ganaría si Columbia Británica votara hoy? Proyección de los 93 distritos a partir de la elección del 24 de octubre de 2026, ganada por los conservadores, y probabilidades de mayoría. Próxima elección: 19 de octubre de 2030.',
     },
-    baselineYear: 2024,
+    baselineYear: 2026,
     seatsTotal: 93,
     byelections: false,
     mapCenter: [54, -125],
     mapZoom: 5,
     idProp: 'riding_id',
-    parties: ['bc_ndp', 'bc_con', 'bc_grn', 'bc_onebc', 'bc_centre', 'bc_oth'],
-    showAtZeroSeats: ['bc_centre', 'bc_onebc'],
+    parties: ['bc_con', 'bc_ndp', 'bc_grn', 'bc_onebc', 'bc_centre', 'bc_oth'],
     slug: { en: 'british-columbia', fr: 'colombie-britannique' },
     currentPage: 'canada',
-    electionDate: '2026-10-24',
+    // Date fixée par la loi électorale : troisième samedi d'octobre de la
+    // quatrième année civile suivant la générale précédente.
+    electionDate: '2030-10-19',
     countdown: {
-      title: { fr: 'La Colombie-Britannique vote le 24 octobre.', en: 'British Columbia votes on October 24.', es: 'Columbia Británica vota el 24 de octubre.' },
-      kicker: { fr: 'Compte à rebours C.-B. 2026', en: 'B.C. 2026 countdown', es: 'Cuenta atrás C. B. 2026' },
+      title: { fr: 'La Colombie-Britannique vote le 19 octobre 2030.', en: 'British Columbia votes on October 19, 2030.', es: 'Columbia Británica vota el 19 de octubre de 2030.' },
+      kicker: { fr: 'Prochaine élection générale', en: 'Next general election', es: 'Próxima elección general' },
     },
   },
 
   quebec: {
     id: 'quebec',
+    // Entre deux élections depuis le 11 novembre 2026 : projection du scrutin
+    // du 7 octobre 2030 sur la base des résultats officiels du 5 octobre 2026.
+    // Les pages de 2026 (résultats, bilan, vote par anticipation) sont des
+    // archives qui lisent src/data/qc-2026-eve/ et src/data/qc-2026-ridings.json.
+    phase: 'between',
+    expectedCycle: 'qc_2030',
     dataPath: 'quebec',
     geoPath: 'quebec',
     heroTitle: {
-      fr: 'Ce que nous avions prévu',
-      en: 'What we forecast',
-      es: 'Lo que habíamos previsto',
+      fr: 'Prévision <em>québécoise</em>',
+      en: 'Quebec <em>Forecast</em>',
+      es: 'Pronóstico <em>de Quebec</em>',
     },
     institution: {
       fr: "Composition actuelle de l'Assemblée nationale",
@@ -219,21 +248,21 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Fuentes: Élections Québec, sondeadoras públicas',
     },
     mapSubtitle: {
-      fr: 'Projection d’avant-scrutin par circonscription (sondages et résultats de 2022), à comparer aux résultats du 5 octobre.',
-      en: 'Pre-election riding forecast (polls and 2022 results), to compare with the October 5 results.',
-      es: 'Proyección previa por distrito (encuestas y resultados de 2022), para comparar con los resultados del 5 de octubre.',
+      fr: 'Projection par circonscription à partir des résultats officiels du 5 octobre 2026 et des sondages publiés depuis.',
+      en: 'Riding projection built on the official October 5, 2026 results and the polls published since.',
+      es: 'Proyección por distrito a partir de los resultados oficiales del 5 de octubre de 2026 y de las encuestas publicadas desde entonces.',
     },
     pageTitle: {
-      fr: 'Élections Québec 2026 : qui a gagné? Résultats et projection — Vote-Scope',
-      en: 'Who Won the 2026 Quebec Election? Results and Forecast — Vote-Scope',
-      es: 'Elecciones Quebec 2026: ¿quién ganó? Resultados y proyección — Vote-Scope',
+      fr: 'Qui va gagner les prochaines élections au Québec ? — Vote-Scope',
+      en: 'Who Will Win the Next Quebec Election? — Vote-Scope',
+      es: '¿Quién ganará las próximas elecciones de Quebec? — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Qui a gagné les élections du Québec du 5 octobre 2026? Le Parti québécois forme un gouvernement minoritaire. Résultats, notre projection d\'avant-scrutin et les 127 circonscriptions de l\'Assemblée nationale.',
-      en: 'Who won the October 5, 2026 Quebec election? The Parti Québécois forms a minority government. Results, our pre-election forecast and all 127 National Assembly ridings.',
-      es: '¿Quién ganó las elecciones de Quebec del 5 de octubre de 2026? El Parti Québécois forma un gobierno minoritario. Resultados, nuestra proyección previa y los 127 distritos de la Asamblea Nacional.',
+      fr: 'Qui gagnerait si le Québec votait aujourd\'hui? Sondages provinciaux agrégés depuis l\'élection du 5 octobre 2026, projection des 127 circonscriptions de l\'Assemblée nationale et probabilités de majorité. Prochain scrutin : 7 octobre 2030.',
+      en: 'Who would win if Quebec voted today? Provincial polls aggregated since the October 5, 2026 election, all 127 National Assembly ridings projected and majority odds. Next election: October 7, 2030.',
+      es: '¿Quién ganaría si Quebec votara hoy? Encuestas provinciales agregadas desde la elección del 5 de octubre de 2026, proyección de los 127 distritos de la Asamblea Nacional y probabilidades de mayoría. Próxima elección: 7 de octubre de 2030.',
     },
-    baselineYear: 2022,
+    baselineYear: 2026,
     seatsTotal: 127,
     byelections: false,
     mapCenter: [52, -71],
@@ -242,12 +271,23 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['pq', 'plq', 'pcq', 'qs', 'caq', 'qc_oth', 'qc_ind'],
     slug: { en: 'quebec', fr: 'quebec' },
     currentPage: 'canada',
-    electionDate: '2026-10-05',
-    // Compte à rebours retiré après le scrutin (liste post-élection).
+    // Date fixée par la Loi électorale : premier lundi d'octobre de la
+    // quatrième année suivant l'élection précédente.
+    electionDate: '2030-10-07',
+    countdown: {
+      title: { fr: 'Le Québec vote le 7 octobre 2030.', en: 'Quebec votes on October 7, 2030.', es: 'Quebec vota el 7 de octubre de 2030.' },
+      kicker: { fr: 'Prochaine élection générale', en: 'Next general election', es: 'Próxima elección general' },
+    },
   },
 
   usHouse: {
     id: 'us-house',
+    // Entre deux élections depuis le 30 novembre 2026 : projection des
+    // élections du 7 novembre 2028 sur la base des résultats du 3 novembre
+    // 2026. La projection d'avant-vote de 2026 est archivée dans
+    // src/data/us-house-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_house_2028',
     dataPath: 'us-house',
     geoPath: 'us-house',
     heroTitle: {
@@ -256,9 +296,9 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Cámara de <em>Representantes</em>',
     },
     institution: {
-      fr: 'Composition actuelle de la Chambre',
-      en: 'Current House Composition',
-      es: 'Composición actual de la Cámara',
+      fr: 'La Chambre élue le 3 novembre 2026',
+      en: 'The House elected on November 3, 2026',
+      es: 'La Cámara elegida el 3 de noviembre de 2026',
     },
     source: {
       fr: 'Sources : Cook Political Report, Inside Elections, sondages publics',
@@ -266,21 +306,21 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Fuentes: Cook Political Report, Inside Elections, encuestas públicas',
     },
     mapSubtitle: {
-      fr: 'Projection par district basée sur les résultats 2024, le climat national et les évaluations de course.',
-      en: 'District projection based on 2024 results, national environment and race ratings.',
-      es: 'Proyección por distrito basada en resultados 2024, entorno nacional y clasificaciones de carrera.',
+      fr: 'Projection par district à partir des résultats du 3 novembre 2026. Aucun sondage national n’a encore été publié depuis le scrutin : la projection bougera avec les premiers.',
+      en: 'District projection built on the November 3, 2026 results. No national poll has been published since the election yet: the projection will move with the first ones.',
+      es: 'Proyección por distrito a partir de los resultados del 3 de noviembre de 2026. Aún no se ha publicado ninguna encuesta nacional desde la elección: la proyección se moverá con las primeras.',
     },
     pageTitle: {
-      fr: 'Midterms 2026 : Trump gardera-t-il la Chambre? Sondages et projection — Vote-Scope',
-      en: '2026 Midterm Elections Forecast: Can Trump Keep the House? — Vote-Scope',
-      es: 'Elecciones intermedias 2026 en EE. UU.: ¿conservará Trump la Cámara? — Vote-Scope',
+      fr: 'Élections américaines 2028 : qui contrôlera la Chambre ? Projection — Vote-Scope',
+      en: '2028 House Forecast: Who Will Control the House? — Vote-Scope',
+      es: 'Elecciones de EE. UU. 2028: ¿quién controlará la Cámara? Pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Qui contrôlera la Chambre après les mi-mandats 2026? Projection des 435 districts, sondages génériques agrégés, districts qui basculent, probabilités de contrôle et cotes Polymarket en direct. Mise à jour continue.',
-      en: 'Who controls the House after the 2026 midterms? All 435 districts projected, generic-ballot polls aggregated, flip districts, chamber-control odds and live Polymarket prices. Updated continuously.',
-      es: '¿Quién controla la Cámara tras las intermedias de 2026? 435 distritos proyectados, encuestas agregadas, distritos que cambian, probabilidades de control y precios de Polymarket en vivo. Actualizado continuamente.',
+      fr: 'Qui contrôlerait la Chambre des représentants si les Américains votaient aujourd’hui ? Projection des 435 districts pour le 7 novembre 2028, à partir des mi-mandats de 2026 remportés par les démocrates, et probabilités de majorité.',
+      en: 'Who would control the House if Americans voted today? All 435 districts projected for November 7, 2028, built on the 2026 midterms won by the Democrats, with majority odds.',
+      es: '¿Quién controlaría la Cámara de Representantes si se votara hoy? Proyección de los 435 distritos para el 7 de noviembre de 2028, a partir de las intermedias de 2026 ganadas por los demócratas, y probabilidades de mayoría.',
     },
-    baselineYear: 2024,
+    baselineYear: 2026,
     seatsTotal: 435,
     byelections: false,
     mapCenter: [39, -98],
@@ -289,10 +329,22 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep', 'us_oth'],
     slug: { en: 'house', fr: 'chambre' },
     currentPage: 'us',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Les Américains élisent la Chambre le 7 novembre 2028.', en: 'Americans elect the House on November 7, 2028.', es: 'Los estadounidenses eligen la Cámara el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   usSenate: {
     id: 'us-senate',
+    // Entre deux élections depuis le 1er décembre 2026 : projection des
+    // élections sénatoriales du 7 novembre 2028 (34 sièges de classe III et
+    // la partielle du Tennessee). La projection d'avant-vote de 2026 est
+    // archivée dans src/data/us-senate-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_senate_2028',
     dataPath: 'us-senate',
     geoPath: 'us-senate',
     heroTitle: {
@@ -301,31 +353,31 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Senado <em>de EE. UU.</em>',
     },
     institution: {
-      fr: 'Composition actuelle du Sénat',
-      en: 'Current Senate Composition',
-      es: 'Composición actual del Senado',
+      fr: 'Le Sénat élu le 3 novembre 2026',
+      en: 'The Senate elected on November 3, 2026',
+      es: 'El Senado elegido el 3 de noviembre de 2026',
     },
     source: {
-      fr: 'Sources : Cook Political Report, Inside Elections, sondages publics',
-      en: 'Sources: Cook Political Report, Inside Elections, public polling',
-      es: 'Fuentes: Cook Political Report, Inside Elections, encuestas públicas',
+      fr: 'Sources : résultats officiels des États, MIT Election Lab, sondages publics',
+      en: 'Sources: official state results, MIT Election Lab, public polling',
+      es: 'Fuentes: resultados oficiales de los estados, MIT Election Lab, encuestas públicas',
     },
     mapSubtitle: {
-      fr: 'Projection des sièges en jeu en 2026 (classe II). Les États sans course cette année restent en gris.',
-      en: 'Projection for seats up in 2026 (Class II). States with no race this cycle stay greyed out.',
-      es: 'Proyección de escaños en disputa en 2026 (Clase II). Los estados sin carrera este ciclo permanecen en gris.',
+      fr: 'Projection des 35 sièges en jeu le 7 novembre 2028, à partir de leur dernier scrutin (2022, ou 2026 en Floride et en Ohio). Aucun sondage n’a encore été publié depuis les mi-mandats. Les États sans course restent en gris.',
+      en: 'Projection for the 35 seats up on November 7, 2028, built on each seat’s last election (2022, or 2026 in Florida and Ohio). No poll has been published since the midterms yet. States with no race stay greyed out.',
+      es: 'Proyección de los 35 escaños en juego el 7 de noviembre de 2028, a partir de su última elección (2022, o 2026 en Florida y Ohio). Aún no se ha publicado ninguna encuesta desde las intermedias. Los estados sin carrera quedan en gris.',
     },
     pageTitle: {
-      fr: 'Midterms 2026 : Trump gardera-t-il le Sénat? Sondages et projection — Vote-Scope',
-      en: '2026 Senate Forecast: Can Trump Keep the Senate in the Midterms? — Vote-Scope',
-      es: 'Elecciones intermedias 2026 en EE. UU.: ¿conservará Trump el Senado? — Vote-Scope',
+      fr: 'Sénat américain 2028 : qui contrôlera le Sénat ? Projection — Vote-Scope',
+      en: '2028 Senate Forecast: Who Will Control the Senate? — Vote-Scope',
+      es: 'Senado de EE. UU. 2028: ¿quién controlará el Senado? Pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Qui contrôlera le Sénat après les mi-mandats 2026? Projection des sièges en jeu État par État, sondages agrégés, États pivots, probabilités de contrôle et cotes Polymarket en direct. Mise à jour continue.',
-      en: 'Who controls the Senate after the 2026 midterms? Every seat up projected state by state, polls aggregated, tipping-point states, chamber-control odds and live Polymarket prices. Updated continuously.',
-      es: '¿Quién controla el Senado tras las intermedias de 2026? Escaños en disputa proyectados estado por estado, encuestas agregadas, probabilidades de control y precios de Polymarket en vivo. Actualizado continuamente.',
+      fr: 'Qui contrôlerait le Sénat si les Américains votaient aujourd’hui ? Projection des 35 sièges en jeu le 7 novembre 2028, après les mi-mandats de 2026 remportés par les démocrates, et probabilités de majorité.',
+      en: 'Who would control the Senate if Americans voted today? All 35 seats up on November 7, 2028 projected, after the 2026 midterms won by the Democrats, with majority odds.',
+      es: '¿Quién controlaría el Senado si se votara hoy? Proyección de los 35 escaños en juego el 7 de noviembre de 2028, tras las intermedias de 2026 ganadas por los demócratas, y probabilidades de mayoría.',
     },
-    baselineYear: 2024,
+    baselineYear: 2022,
     seatsTotal: 100,
     byelections: false,
     mapCenter: [39, -98],
@@ -334,10 +386,22 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep'],
     slug: { en: 'senate', fr: 'senat' },
     currentPage: 'us',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Les Américains renouvellent le tiers du Sénat le 7 novembre 2028.', en: 'Americans elect a third of the Senate on November 7, 2028.', es: 'Los estadounidenses renuevan un tercio del Senado el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   usGovernor: {
     id: 'us-governor',
+    // Entre deux élections depuis le 1er décembre 2026 : projection des 11
+    // courses du 7 novembre 2028 sur la base des derniers résultats de chaque
+    // État (2024, ou 2026 pour le New Hampshire et le Vermont). La projection
+    // d'avant-vote de 2026 est archivée dans src/data/us-governor-2026-eve/.
+    phase: 'between',
+    expectedCycle: 'us_governor_2028',
     dataPath: 'us-governor',
     geoPath: 'us-governor',
     heroTitle: {
@@ -346,31 +410,31 @@ export const jurisdictions: Record<string, Jurisdiction> = {
       es: 'Gobernadores <em>de EE. UU.</em>',
     },
     institution: {
-      fr: 'R\u00e9partition actuelle des 50 gouverneurs',
-      en: 'Current Split of the 50 Governorships',
-      es: 'Reparto actual de las 50 gobernaciones',
+      fr: 'Les 50 gouverneurs après les élections du 3 novembre 2026',
+      en: 'The 50 governorships after the November 3, 2026 elections',
+      es: 'Las 50 gobernaciones tras las elecciones del 3 de noviembre de 2026',
     },
     source: {
-      fr: 'Sources : sondages publics agr\u00e9g\u00e9s par le NYT, PVI de Cook, r\u00e9sultats 2018-2024',
-      en: 'Sources: public polling via the NYT tracker, Cook PVI, 2018-2024 results',
-      es: 'Fuentes: encuestas p\u00fablicos v\u00eda el NYT, PVI de Cook, resultados 2018-2024',
+      fr: 'Sources : résultats officiels 2024 et 2026, PVI de Cook, vote national à la Chambre',
+      en: 'Sources: 2024 and 2026 official results, Cook PVI, national House vote',
+      es: 'Fuentes: resultados oficiales de 2024 y 2026, PVI de Cook, voto nacional a la Cámara',
     },
     mapSubtitle: {
-      fr: 'Projection des 36 courses de 2026. Les 14 \u00c9tats qui ne votent pas cette ann\u00e9e gardent leur gouverneur et restent en gris.',
-      en: 'Projection for the 36 races on the 2026 ballot. The 14 states not voting this year keep their governor and stay greyed out.',
-      es: 'Proyecci\u00f3n de las 36 contiendas de 2026. Los 14 estados que no votan este a\u00f1o conservan su gobernador y quedan en gris.',
+      fr: 'Projection des 11 courses du 7 novembre 2028, à partir du dernier résultat de chaque État. Aucun sondage n’a encore été publié : la projection bougera avec les premiers. Les 39 États sans élection restent en gris.',
+      en: 'Projection for the 11 races of November 7, 2028, built on each state’s latest result. No poll has been published yet: the projection will move with the first ones. The 39 states not voting stay greyed out.',
+      es: 'Proyección de las 11 contiendas del 7 de noviembre de 2028, a partir del último resultado de cada estado. Aún no se ha publicado ninguna encuesta: la proyección se moverá con las primeras. Los 39 estados sin elección quedan en gris.',
     },
     pageTitle: {
-      fr: 'Qui gagnera les postes de gouverneur en 2026 ? \u2014 Vote-Scope',
-      en: 'Who Wins the 2026 Governor Races? \u2014 Vote-Scope',
-      es: '\u00bfQui\u00e9n ganar\u00e1 las gobernaciones en 2026? \u2014 Vote-Scope',
+      fr: 'Gouverneurs 2028 : les 11 courses État par État, projection — Vote-Scope',
+      en: '2028 Governor Races: All 11 States Forecast — Vote-Scope',
+      es: 'Gobernaciones 2028: las 11 contiendas estado por estado, pronóstico — Vote-Scope',
     },
     metaDescription: {
-      fr: 'Projection des 36 \u00e9lections de gouverneur de 2026, \u00c9tat par \u00c9tat : sondages agr\u00e9g\u00e9s, si\u00e8ges ouverts, courses serr\u00e9es et r\u00e9partition des 50 postes. Mise \u00e0 jour continue.',
-      en: 'All 36 governor races on the 2026 ballot, projected state by state: aggregated polls, open seats, toss-ups and the split of all 50 governorships. Updated continuously.',
-      es: 'Las 36 elecciones de gobernador de 2026, proyectadas estado por estado: encuestas agregadas, puestos abiertos y el reparto de las 50 gobernaciones. Actualizado continuamente.',
+      fr: 'Onze États élisent leur gouverneur le 7 novembre 2028, dont deux sièges ouverts (Montana, Utah). Notre projection pour chaque course, à partir des derniers résultats, et les résultats de 2026.',
+      en: 'Eleven states elect a governor on November 7, 2028, including two open seats (Montana, Utah). Our projection for every race, built on the latest results, plus the 2026 results.',
+      es: 'Once estados eligen gobernador el 7 de noviembre de 2028, con dos escaños abiertos (Montana, Utah). Nuestra proyección para cada contienda, a partir de los últimos resultados, y los resultados de 2026.',
     },
-    baselineYear: 2022,
+    baselineYear: 2024,
     seatsTotal: 50,
     byelections: false,
     mapCenter: [39, -98],
@@ -379,6 +443,12 @@ export const jurisdictions: Record<string, Jurisdiction> = {
     parties: ['us_dem', 'us_rep'],
     slug: { en: 'governors', fr: 'gouverneurs' },
     currentPage: 'us',
+    // Élections générales : mardi suivant le premier lundi de novembre.
+    electionDate: '2028-11-07',
+    countdown: {
+      title: { fr: 'Onze États élisent leur gouverneur le 7 novembre 2028.', en: 'Eleven states elect a governor on November 7, 2028.', es: 'Once estados eligen gobernador el 7 de noviembre de 2028.' },
+      kicker: { fr: 'Prochaines élections', en: 'Next election', es: 'Próximas elecciones' },
+    },
   },
 
   uk: {

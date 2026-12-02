@@ -1,0 +1,44 @@
+---
+/** Page courte d'un État sans course au Sénat en 2028 (voir us-senate-off-cycle.ts). */
+import RidingsCta from './RidingsCta.astro';
+import type { OffCycleState } from '../lib/us-senate-off-cycle';
+
+interface Props { state: OffCycleState; lang: 'fr' | 'en' | 'es' }
+const { state, lang } = Astro.props;
+const name = lang === 'fr' ? state.name.fr : state.name.en;
+const PARTY: Record<string, [string, string, string]> = {
+  us_dem: ['démocrate', 'Democrat', 'demócrata'],
+  us_rep: ['républicain', 'Republican', 'republicano'],
+  us_oth: ['indépendant', 'independent', 'independiente'],
+};
+const i = lang === 'fr' ? 0 : lang === 'en' ? 1 : 2;
+const w = state.winner2026;
+const won = w
+  ? [`${w.name} (${PARTY[w.party]?.[0] ?? ''}) l’a emporté le 3 novembre 2026.`,
+     `${w.name} (${PARTY[w.party]?.[1] ?? ''}) won on November 3, 2026.`,
+     `${w.name} (${PARTY[w.party]?.[2] ?? ''}) ganó el 3 de noviembre de 2026.`][i]
+  : '';
+const T = [
+  { eyebrow: 'Sénat des États-Unis · 2028', h1: `${name} : pas d’élection sénatoriale en 2028`,
+    lede: `Les deux sénateurs de l’État restent en poste après l’élection du 7 novembre 2028. La prochaine élection sénatoriale y aura lieu en 2030.`,
+    last: 'Dernière élection : 3 novembre 2026', results: '/fr/us/', resultsCta: 'Voir les résultats de 2026',
+    desk: '/fr/us/senat/', deskTitle: 'Les 35 courses de 2028', deskBlurb: 'Notre projection du Sénat pour le 7 novembre 2028, siège par siège.', deskCta: 'Ouvrir le Sénat 2028' },
+  { eyebrow: 'U.S. Senate · 2028', h1: `${name}: no Senate election in 2028`,
+    lede: `Both of the state’s senators stay in office through the November 7, 2028 election. Its next Senate election will be in 2030.`,
+    last: 'Last election: November 3, 2026', results: '/en/us/', resultsCta: 'See the 2026 results',
+    desk: '/en/us/senate/', deskTitle: 'The 35 races of 2028', deskBlurb: 'Our Senate forecast for November 7, 2028, seat by seat.', deskCta: 'Open the 2028 Senate' },
+  { eyebrow: 'Senado de EE. UU. · 2028', h1: `${name}: sin elección al Senado en 2028`,
+    lede: `Los dos senadores del estado siguen en el cargo tras la elección del 7 de noviembre de 2028. Su próxima elección al Senado será en 2030.`,
+    last: 'Última elección: 3 de noviembre de 2026', results: '/es/us/', resultsCta: 'Ver los resultados de 2026',
+    desk: '/es/us/senate/', deskTitle: 'Las 35 contiendas de 2028', deskBlurb: 'Nuestra proyección del Senado para el 7 de noviembre de 2028, escaño por escaño.', deskCta: 'Abrir el Senado 2028' },
+][i];
+---
+<section class="vs-page-head">
+  <div class="container">
+    <p class="eyebrow">{T.eyebrow}</p>
+    <h1>{T.h1}</h1>
+    <p class="lede">{T.lede}</p>
+  </div>
+</section>
+<RidingsCta eyebrow={T.last} title={name} blurb={won} href={T.results} cta={T.resultsCta} />
+<RidingsCta eyebrow="2028" title={T.deskTitle} blurb={T.deskBlurb} href={T.desk} cta={T.deskCta} />

@@ -1,5 +1,5 @@
 /**
- * US Senate adapter — 35 contested 2026 seats (out of 100 total).
+ * US Senate adapter — the 35 seats up on November 7, 2028 (out of 100 total).
  *
  * Reads:
  *   web_data/us-senate/latest.json       BSTS projection per state seat:
@@ -25,6 +25,14 @@ import membersSource from '../../../web_data/us-senate/members.json';
 import candidatesSource from '../../../web_data/us-senate/candidates_2026.json';
 import primariesSource from '../../../web_data/us-senate/primaries.json';
 import historyIndex from '../../../web_data/us-senate/history/index.json';
+import { jurisdictions } from '../../data/jurisdictions';
+import { assertPhaseData } from '../phase-guard';
+
+// Entre deux élections (1er déc. 2026) : candidatures, primaires, sondages et
+// sénateurs sortants décrivent les courses de 2026 (une autre classe de
+// sièges) ; la fiche de 2028 n'en garde rien.
+const BETWEEN = jurisdictions.usSenate.phase === 'between';
+assertPhaseData(jurisdictions.usSenate, (latestSource as any).meta, 'web_data/us-senate/latest.json');
 
 type RawRace = {
   riding_id: string;
@@ -171,7 +179,7 @@ function adaptOne(raw: RawRace): RidingData {
         color: meta.color,
         vote_mean_pct: raw.projection.vote_mean[code] ?? 0,
         win_prob: raw.projection.win_prob[code] ?? 0,
-        nominee: nominees[code],
+        nominee: BETWEEN ? undefined : nominees[code],
       };
     })
     .filter((p) => p.vote_mean_pct > 0)
@@ -210,10 +218,10 @@ function adaptOne(raw: RawRace): RidingData {
       cycle: raw.projection.projection_cycle,
     },
     baseline,
-    member: members[raw.riding_id],
-    declaredCandidates: adaptDeclared(raw.riding_id),
-    polls: adaptPolls(raw.riding_id),
-    primaries: primariesByRace[raw.riding_id],
+    member: BETWEEN ? undefined : members[raw.riding_id],
+    declaredCandidates: BETWEEN ? undefined : adaptDeclared(raw.riding_id),
+    polls: BETWEEN ? undefined : adaptPolls(raw.riding_id),
+    primaries: BETWEEN ? undefined : primariesByRace[raw.riding_id],
     runDate: META.run_date,
     hasProjectionHistory: RACES_WITH_HISTORY.has(raw.riding_id),
     neighbors: buildNeighbors(raw.riding_id, raw.region),

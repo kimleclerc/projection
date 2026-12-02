@@ -1,0 +1,20 @@
+---
+import EditorialLayout from '../../../layouts/EditorialLayout.astro';
+import BestUsForecasts from '../../../components/BestUsForecasts.astro';
+import { bestUsForecastsMeta } from '../../../lib/bestUsForecasts';
+
+const m = bestUsForecastsMeta('fr');
+---
+
+<EditorialLayout
+  title={m.title}
+  description={m.description}
+  canonical={m.canonical}
+  lang="fr"
+  currentPage="us"
+  ogImage="https://vote-scope.com/og/vote-scope.png"
+  alternates={m.alternates}
+  jsonLd={m.jsonLd}
+>
+  <BestUsForecasts locale="fr" />
+</EditorialLayout>

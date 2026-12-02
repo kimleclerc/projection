@@ -1,0 +1,114 @@
+---
+// Les 52 circonscriptions du Congrès : sièges, listes proclamées et projection.
+import EditorialLayout from '../layouts/EditorialLayout.astro';
+import JurisdictionNav from './JurisdictionNav.astro';
+import { partyMeta } from '../lib/riding-adapters/parties';
+import { candidatesMeta, getSpainProvinces, provinceUrl, resultsOfficial, type Locale } from '../lib/spain-provinces';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const provinces = getSpainProvinces();
+const label = (k: string) => partyMeta('spain', k).label_en;
+const color = (k: string) => partyMeta('spain', k).color;
+const seatsOf = (proj: Record<string, any>) =>
+  Object.entries(proj).filter(([, v]) => v.seats_median > 0).sort((a, b) => b[1].seats_median - a[1].seats_median);
+const won = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]);
+const nf = (n: number) => n.toLocaleString(locale === 'en' ? 'en-GB' : locale === 'fr' ? 'fr-FR' : 'es-ES');
+
+const T = {
+  fr: {
+    title: 'Élections en Espagne : résultats par province — Vote-Scope',
+    description: `Résultats des élections générales espagnoles du 29 novembre 2026 dans les 52 circonscriptions : sièges gagnés par parti, élus et notre projection, province par province.`,
+    eyebrow: 'Espagne · élections générales du 29 novembre 2026',
+    h1: 'Résultats au Congrès, province par province',
+    lede: `Les sièges gagnés dans chacune des 52 circonscriptions, ${resultsOfficial ? "d'après les résultats officiels" : "d'après les résultats provisoires du ministère de l'Intérieur"}, à côté de notre projection médiane. ${nf(candidatesMeta.n_lists)} listes étaient en lice.`,
+    th: ['Province', 'Sièges', 'Listes', 'Résultat', 'Projection médiane'],
+  },
+  en: {
+    title: 'Spain election results by province — Vote-Scope',
+    description: `Results of Spain's 29 November 2026 general election in all 52 constituencies: seats won by party, who was elected and our projection, province by province.`,
+    eyebrow: 'Spain · general election, 29 November 2026',
+    h1: 'Congress results, province by province',
+    lede: `Seats won in each of the 52 constituencies, ${resultsOfficial ? 'from the official results' : "from the Interior Ministry's provisional results"}, next to our median projection. ${nf(candidatesMeta.n_lists)} lists were on the ballot.`,
+    th: ['Province', 'Seats', 'Lists', 'Result', 'Median projection'],
+  },
+  es: {
+    title: 'Resultados de las elecciones generales por provincia — Vote-Scope',
+    description: `Resultados de las elecciones generales del 29 de noviembre de 2026 en las 52 circunscripciones: escaños por partido, diputados electos y nuestra proyección, provincia por provincia.`,
+    eyebrow: 'España · elecciones generales del 29 de noviembre de 2026',
+    h1: 'Resultados al Congreso, provincia por provincia',
+    lede: `Los escaños obtenidos en cada una de las 52 circunscripciones, ${resultsOfficial ? 'según los resultados oficiales' : 'según los resultados provisionales del Ministerio del Interior'}, junto a nuestra proyección mediana. Se presentaron ${nf(candidatesMeta.n_lists)} candidaturas.`,
+    th: ['Provincia', 'Escaños', 'Candidaturas', 'Resultado', 'Proyección mediana'],
+  },
+}[locale];
+
+const canonical = `https://vote-scope.com${provinceUrl(locale)}`;
+const alternates = {
+  en: `https://vote-scope.com${provinceUrl('en')}`,
+  fr: `https://vote-scope.com${provinceUrl('fr')}`,
+  es: `https://vote-scope.com${provinceUrl('es')}`,
+};
+---
+
+<EditorialLayout title={T.title} description={T.description} canonical={canonical} lang={locale} currentPage="spain" alternates={alternates}>
+  <JurisdictionNav webKey="spain" lang={locale} active="districts" />
+  <article class="es-provs" data-content-area>
+    <header class="vs-page-head">
+      <div class="container">
+        <p class="eyebrow">{T.eyebrow}</p>
+        <h1>{T.h1}</h1>
+        <p class="lede">{T.lede}</p>
+      </div>
+    </header>
+    <section class="container">
+      <div class="table-wrap">
+        <table class="es-provs-table">
+          <thead><tr>{T.th.map((h, i) => <th class={i === 1 || i === 2 ? 'num' : ''}>{h}</th>)}</tr></thead>
+          <tbody>
+            {provinces.map((p) => (
+              <tr>
+                <td>
+                  <a href={provinceUrl(locale, p.slug)}>{p.name}</a>
+                  <span class="proj-inline">
+                    {won(p.result.seats).map(([k, n]) => (
+                      <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} {n}</span>
+                    ))}
+                  </span>
+                </td>
+                <td class="num">{p.seats}</td>
+                <td class="num">{p.lists.length}</td>
+                <td class="proj-col">
+                  {won(p.result.seats).map(([k, n]) => (
+                    <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} <strong>{n}</strong></span>
+                  ))}
+                </td>
+                <td class="proj-col">
+                  {seatsOf(p.projection).map(([k, v]) => (
+                    <span class="seat"><span class="chip" style={`background:${color(k)}`}></span>{label(k)} {v.seats_median}</span>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+</EditorialLayout>
+
+<style>
+  .es-provs section { margin-block: 2rem; }
+  .table-wrap { overflow-x: auto; }
+  .es-provs-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .es-provs-table th, .es-provs-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule, #ddd); text-align: left; vertical-align: top; }
+  .es-provs-table .num { text-align: right; }
+  .seat { display: inline-block; margin-right: 0.75rem; white-space: nowrap; }
+  .chip { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.3rem; }
+  .proj-inline { display: none; }
+  /* Téléphone : la projection passe sous le nom plutôt que dans une 4e colonne
+     poussée hors de l'écran. */
+  @media (max-width: 640px) {
+    .proj-col, .es-provs-table th:last-child { display: none; }
+    .proj-inline { display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--ink-3, #666); }
+  }
+</style>

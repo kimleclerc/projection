@@ -4,15 +4,25 @@ import { awaitsFinalCount, deriveRows, numFmt, outcomeLabel, outcomeOf, timeFmt,
 /** Dernières annonces, courses les plus serrées, gains par rapport à 2022. Rien avant les premiers résultats. */
 const copy = {
   fr: { calls: 'Dernières annonces', close: 'Les courses les plus serrées', gains: 'Circonscriptions qui changent de parti', noCalls: 'Aucun gagnant annoncé pour l’instant.',
-        noClose: 'Les écarts apparaîtront avec les premiers bureaux.', in: 'dans', from: 'sur', ahead: 'd’avance', polls: 'bureaux', seats: 'sièges',
+        noClose: 'Aucune course en suspens.', in: 'dans', from: 'sur', ahead: 'd’avance', polls: 'bureaux', seats: 'sièges',
         final: 'attend le dépouillement final' },
   en: { calls: 'Latest calls', close: 'Closest races', gains: 'Seats changing hands', noCalls: 'No winner called yet.',
-        noClose: 'Margins will appear with the first polls.', in: 'in', from: 'from', ahead: 'ahead', polls: 'polls', seats: 'seats',
+        noClose: 'No race left undecided.', in: 'in', from: 'from', ahead: 'ahead', polls: 'polls', seats: 'seats',
         final: 'awaits the final count' },
   es: { calls: 'Últimos anuncios', close: 'Las contiendas más ajustadas', gains: 'Distritos que cambian de partido', noCalls: 'Todavía no se ha anunciado ningún ganador.',
-        noClose: 'Las diferencias aparecerán con las primeras mesas.', in: 'en', from: 'sobre', ahead: 'de ventaja', polls: 'mesas', seats: 'escaños',
+        noClose: 'Ninguna contienda pendiente.', in: 'en', from: 'sobre', ahead: 'de ventaja', polls: 'mesas', seats: 'escaños',
         final: 'espera el recuento final' },
 };
+
+// Un résultat officiel qui remplace l'appel du soir (Vachon) n'a pas d'heure
+// de soirée : sa date et sa cause, « 26 oct. · dépouillement judiciaire ».
+function officialWhen(at: string | undefined, lang: Locale): string {
+  const why = { fr: 'dépouillement judiciaire', en: 'judicial recount', es: 'recuento judicial' }[lang];
+  if (!at) return why;
+  const day = new Date(at).toLocaleDateString(lang === 'en' ? 'en-CA' : lang === 'es' ? 'es-ES' : 'fr-CA',
+    { day: 'numeric', month: 'short', timeZone: 'America/Toronto' });
+  return `${day} · ${why}`;
+}
 
 export default function QcLiveFeed({ lang, parties, ridings, timeZone, text }:
   { lang: Locale; parties: PartyInfo[]; ridings: RidingInfo[]; timeZone?: string; text?: Partial<typeof copy.fr> }) {
@@ -43,7 +53,7 @@ export default function QcLiveFeed({ lang, parties, ridings, timeZone, text }:
             const o = outcomeOf(r.call, rinfo.get(r.id));
             return <li key={r.id}>{dot(r.party)}<span><strong>{r.call?.candidate_name}</strong> ({label(r.party)}){' '}
               {o && <em class={`qlf-outcome is-${o.kind}`}>{outcomeLabel(o, lang)}{o.kind === 'gain' && o.from ? ` ${t.from} ${label(o.from)}` : ''}</em>}{' '}
-              {t.in} {link(r.id, r.name)}</span><time>{timeFmt(r.call?.called_at, lang, timeZone)}</time></li>;
+              {t.in} {link(r.id, r.name)}</span><time>{r.call?.status === 'official' ? officialWhen(r.call.called_at, lang) : timeFmt(r.call?.called_at, lang, timeZone)}</time></li>;
           })}</ol>
         )}
       </div>

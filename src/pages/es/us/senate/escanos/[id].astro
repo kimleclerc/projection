@@ -2,25 +2,38 @@
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
 import { getAllUSSenateRaces } from '../../../../../lib/riding-adapters/us-senate';
+import SenateOffCycle from '../../../../../components/SenateOffCycle.astro';
+import { offCycleSenateStates, type OffCycleState } from '../../../../../lib/us-senate-off-cycle';
 
 export function getStaticPaths() {
-  return getAllUSSenateRaces().map((data) => ({
-    params: { id: data.slug },
-    props: { data },
+  // États sans course en 2028 : leurs adresses de 2026 restent servies.
+  const off = offCycleSenateStates().map((state) => ({
+    params: { id: state.slug },
+    props: { data: undefined, off: state },
   }));
+  return [...getAllUSSenateRaces().map((data) => ({
+    params: { id: data.slug },
+    props: { data, off: undefined },
+  })), ...off];
 }
 
-const { data } = Astro.props;
+const { off } = Astro.props as { off?: OffCycleState };
+const data = (Astro.props.data ?? {
+  slug: off!.slug, province: off!.province,
+  name: { en: off!.name.en, fr: off!.name.fr },
+}) as NonNullable<typeof Astro.props.data>;
 const canonical = `https://vote-scope.com/es/us/senate/escanos/${data.slug}/`;
 const alternateEn = `https://vote-scope.com/en/us/senate/seats/${data.slug}/`;
 const alternateFr = `https://vote-scope.com/fr/us/senat/sieges/${data.slug}/`;
-const title = `${data.name.en} — Proyección Senado US — Vote-Scope`;
-const description = `Proyección Vote-Scope para la carrera al Senado de ${data.name.en} (${data.province}): cuota de voto, probabilidad de victoria, resultado de referencia.`;
+const title = `${data.name.en}: Senado 2028, pronóstico — Vote-Scope`;
+const description = `Nuestra proyección de la carrera al Senado de EE. UU. del 7 de noviembre de 2028 (${data.name.en}): cuota de voto, probabilidad de victoria y último resultado del escaño.`;
+const offTitle = off ? `${off.name.en}: sin elección al Senado en 2028 — Vote-Scope` : title;
+const offDescription = off ? `${off.name.en} no tiene contienda al Senado de EE. UU. el 7 de noviembre de 2028; la última fue el 3 de noviembre de 2026 y la próxima será en 2030.` : description;
 ---
 
 <EditorialLayout
-  title={title}
-  description={description}
+  title={offTitle}
+  description={offDescription}
   canonical={canonical}
   lang="es"
   currentPage="us"
@@ -47,5 +60,5 @@ const description = `Proyección Vote-Scope para la carrera al Senado de ${data.
     },
   ]}
 >
-  <RidingPage data={data} lang="es" />
+  {off ? <SenateOffCycle state={off} lang="es" /> : <RidingPage data={data} lang="es" />}
 </EditorialLayout>

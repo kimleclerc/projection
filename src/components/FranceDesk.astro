@@ -4,6 +4,9 @@
 // Le modèle est PAR SCÉNARIOS (castings hypothétiques → 1er tour mean±sd +
 // duel 2d tour), pas une projection par sièges.
 import '../styles/fse.css';
+import '../styles/france-race-tracker.css';
+import FranceRaceTracker from '../islands/FranceRaceTracker.tsx';
+import { rankContenders, prepareSurveys } from '../lib/fr-race-tracker';
 import ElectionCountdown from '../islands/ElectionCountdown.tsx';
 import FranceScenarioExplorer from '../islands/FranceScenarioExplorer.tsx';
 import JurisdictionNav from './JurisdictionNav.astro';
@@ -32,6 +35,7 @@ import { franceCandBase } from '../lib/fr-pres';
 import { pickHeroScenario, buildExplorerCards } from '../lib/fr-explorer';
 import { faceOff } from '../lib/share/fr-face';
 import ShareModule from '../islands/lib/ShareModule.tsx';
+import CopyLink from '../islands/lib/CopyLink.tsx';
 
 interface Props {
   locale: Locale;
@@ -178,6 +182,10 @@ const registry = candidates
     return (b.default_first_round_mean ?? 0) - (a.default_first_round_mean ?? 0);
   });
 const nDeclared = candidates.filter((c) => c.status === 'declared').length;
+const contenders = rankContenders(scenarios, candidates).slice(0, 8);
+const trendSurveys = prepareSurveys((byPoll as any).polls ?? [], contenders.map(c => c.id));
+const trendNames = Object.fromEntries(candidates.map(c => [c.candidate_id, c.short_label ?? c.candidate_name]));
+const candidateSlugs = Object.fromEntries(candidates.map(c => [c.candidate_id, slugify(c.candidate_name)]));
 
 const runDate = meta.run_date;
 const nPolls = meta.n_first_round_polls;
@@ -479,6 +487,8 @@ const C = COPY[locale];
       <span>{C.voteDay}</span>
     </div>
 
+    <FranceRaceTracker contenders={contenders} surveys={trendSurveys} names={trendNames} locale={locale} candidateBase={candBase} slugs={candidateSlugs} runDate={(latest as any).meta.run_date} client:load />
+
     <div class="fr-hero-headline">
       {latestPolls[0] && (
         <a class="fr-hl-card fr-hl-latest" href={`${pollsBase}${latestPolls[0].slug}/`}>
@@ -507,7 +517,7 @@ const C = COPY[locale];
         </div>
       )}
       {leader && opponents.length > 0 && (
-        <div class="fr-hl-card">
+        <div class="fr-hl-card" id="fr-faceoff">
           <span class="fr-hl-label">{C.secondWho(leader.name)}</span>
           <ul class="fr-hl-opp">
             {opponents.map((o) => (
@@ -526,6 +536,10 @@ const C = COPY[locale];
             ))}
           </ul>
           {face && <p class="fr-hl-note">{C.faceNote(face.nCastings)}</p>}
+          <div class="fr-module-share">
+            <CopyLink locale={locale} anchor="fr-faceoff" client:idle />
+            <ShareModule lang={locale} kind="projection" election="france-presidential" runDate={(latest as any).meta.run_date} client:idle />
+          </div>
         </div>
       )}
     </div>
@@ -534,7 +548,6 @@ const C = COPY[locale];
       {heroProvenance.text}
     </p>
 
-    <ShareModule lang={locale} kind="projection" election="france-presidential" runDate={(latest as any).meta.run_date} client:idle />
     <GooglePreferredSource locale={locale} />
   </header>
 
@@ -609,7 +622,7 @@ const C = COPY[locale];
       ))}
     </ul>
     <div class="fr-cta-row" style="margin-top:18px;">
-      <a class="fr-cta" href={candBase}>{C.allCandidates}</a>
+      <a class="fr-cta" href={`${candBase}/`}>{C.allCandidates}</a>
     </div>
   </section>
 

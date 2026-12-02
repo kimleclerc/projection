@@ -4,6 +4,12 @@ import UsPresidentDesk from '../../../components/UsPresidentDesk.astro';
 import latest from '../../../../web_data/us-president/latest.json';
 
 const meta = (latest as any).meta;
+const demLead = (latest as any).primary.dem.standings.find((candidate: { status: string }) => candidate.status !== "ineligible") ?? (latest as any).primary.dem.standings[0];
+const repLead = (latest as any).primary.rep.standings.find((candidate: { status: string }) => candidate.status !== "ineligible") ?? (latest as any).primary.rep.standings[0];
+const demLeadName = demLead.name;
+const repLeadName = repLead.name;
+const demLeadShare = demLead.share.toFixed(1);
+const repLeadShare = repLead.share.toFixed(1);
 const canonical = 'https://vote-scope.com/en/us/president/';
 const alternates = {
   en: canonical,
@@ -13,12 +19,12 @@ const alternates = {
 ---
 
 <EditorialLayout
-  title="2028 U.S. Presidential — Invisible Primary & Electoral College — Vote-Scope"
-  description={`Quality-weighted aggregate of the 2028 U.S. presidential primary polls (DEM & REP), field scenarios, early states, and the electoral-college map. ${meta.n_primary_polls} polls, run of ${meta.run_date}.`}
+  title="2028 Presidential Primary Polls: Democratic and Republican Averages | Vote-Scope"
+  description={`2028 Democratic and Republican primary polling averages: ${repLeadName} leads Republicans (${repLeadShare}%) and ${demLeadName} leads Democrats (${demLeadShare}%). Who is running, the debate calendar and the electoral map.`}
   canonical={canonical}
   lang="en"
   currentPage="us"
-  ogImage="https://vote-scope.com/og/vote-scope.png"
+  ogImage="https://vote-scope.com/og/share/projection/us-president/en.png"
   alternates={alternates}
   jsonLd={[
     {

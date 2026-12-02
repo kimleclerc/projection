@@ -124,7 +124,7 @@ const localeCopy: Record<Locale, {
     root: '/en/',
     us: '/en/us/',
     canada: '/en/canada/',
-    match: '/en/tools',
+    match: '/en/tools/',
     uk: '/en/uk/',
     france: '/en/france/',
     spain: '/en/spain/',
@@ -176,7 +176,7 @@ const localeCopy: Record<Locale, {
     root: '/fr/',
     us: '/fr/us/',
     canada: '/fr/canada/',
-    match: '/fr/outils',
+    match: '/fr/outils/',
     uk: '/fr/uk/',
     france: '/fr/france/',
     spain: '/fr/spain/',
@@ -228,7 +228,7 @@ const localeCopy: Record<Locale, {
     root: '/es/',
     us: '/es/us/',
     canada: '/es/canada/',
-    match: '/es/herramientas',
+    match: '/es/herramientas/',
     uk: '/es/uk/',
     france: '/es/france/',
     spain: '/es/spain/',
@@ -300,6 +300,7 @@ const navLinks = [
   { href: copy.france, label: copy.franceLabel, key: 'france' },
   { href: copy.spain, label: copy.spainLabel, key: 'spain' },
   { href: copy.indexes, label: copy.indexesLabel, key: 'indexes' },
+  { href: `/${lang}/budget/`, label: lang === 'es' ? 'Presupuesto' : 'Budget', key: 'budget' },
   { href: copy.sports, label: copy.sportsLabel, key: 'sports' },
 ];
 
@@ -461,8 +462,9 @@ const myRacesLabel = lang === 'fr' ? 'Mes courses' : lang === 'es' ? 'Mis contie
   <link rel="alternate" hreflang="x-default" href={derivedAlternates.en} />
 
   <!-- Favicons -->
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
 
   {/* schema.org JSON-LD — ONE <script> per schema, never a single array.
 

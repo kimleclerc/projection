@@ -13,8 +13,11 @@ import { partyMeta } from './riding-adapters/parties';
 const WEBKEY_TO_PALETTE: Record<string, string> = {
   'us-house': 'us-house',
   'us-senate': 'us-senate',
+  'us-house-2026': 'us-house',
+  'us-senate-2026': 'us-senate',
   federal: 'federal-ca',
   quebec: 'quebec',
+  'quebec-2026': 'quebec',
   ontario: 'ontario',
   uk: 'uk',
   spain: 'spain',

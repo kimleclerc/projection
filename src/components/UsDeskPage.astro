@@ -22,14 +22,31 @@ import MethodologyNote from './MethodologyNote.astro';
 import PolymarketEmbed from './PolymarketEmbed.astro';
 import AffiliateCard from './AffiliateCard.astro';
 import DeskSections from './DeskSections.astro';
+import UsTrioShare from '../islands/UsTrioShare.tsx';
+import UsPreCount from './UsPreCount.astro';
+import UsNeedle from '../islands/UsNeedle.tsx';
+import UsNationalCalls from '../islands/UsNationalCalls.tsx';
+import UsResultsHome from '../islands/UsResultsHome.tsx';
+import { usResultsHome } from '../data/us-results-context';
+import { US_LIVE_API_BASE, US_LIVE_EVENT_ID, US_LIVE_FALLBACK_API_BASE } from '../data/us-live';
+import { usTrio } from '../data/us-live';
 import { specialElections, type SpecialElectionConfig } from '../data/specialElections';
 
 import ldiData from '../../web_data/us-lame-duck/latest.json';
-import houseData from '../../web_data/us-house/latest.json';
-import senateData from '../../web_data/us-senate/latest.json';
-import governorData from '../../web_data/us-governor/latest.json';
+// Projection d'avant-vote de 2026, archivée : le desk de la Chambre sert
+// us_house_2028 depuis le 30 nov. 2026 (la projection 2028 est lue à part).
+import houseData from '../data/us-house-2026-eve/latest.json';
+import house2028 from '../../web_data/us-house/latest.json';
+// Projection d'avant-vote de 2026, archivée : le desk du Sénat sert
+// us_senate_2028 depuis le 1er déc. 2026 (la projection 2028 est lue à part).
+import senateData from '../data/us-senate-2026-eve/latest.json';
+import senate2028 from '../../web_data/us-senate/latest.json';
+// Idem pour les gouverneurs (us_governor_2028 depuis le 1er déc. 2026).
+import governorData from '../data/us-governor-2026-eve/latest.json';
+import governor2028 from '../../web_data/us-governor/latest.json';
 import showdownData from '../../web_data/cusma-showdown/latest.json';
 import presData from '../../web_data/us-president/latest.json';
+import approvalData from '../../web_data/us-approval/latest.json';
 import primaryDesk from '../../web_data/us-primaries/latest.json';
 
 type Lang = 'en' | 'fr' | 'es';
@@ -37,7 +54,7 @@ interface Props { lang: Lang; }
 const { lang } = Astro.props as Props;
 
 
-type SeatParty = { party: string; seats_projected?: number; seats_mean?: number; p_majority: number; color: string };
+type SeatParty = { party: string; seats_projected?: number; seats_median?: number; seats_mean?: number; p_majority: number; color: string };
 const pick = (rows: SeatParty[], party: string) => rows.find((p) => p.party === party)!;
 
 const ldi = ldiData.ldi;
@@ -55,11 +72,6 @@ const govRep = pick(govParties, 'us_rep');
 const govOpenSeats = (governorData.ridings as Array<{ open_seat?: boolean }>).filter((r) => r.open_seat).length;
 
 const primaryMeta = (primaryDesk as any).meta;
-const nextPrimary = (primaryDesk as any).upcoming?.[0];
-const nextPrimaryStates = [...new Set(((primaryDesk as any).upcoming ?? [])
-  .filter((g: any) => g.primary_date === nextPrimary?.primary_date)
-  .map((g: any) => g.state_name[lang]))].join(' · ');
-
 const presRep = (presData as any).primary.rep;
 const presDem = (presData as any).primary.dem;
 const presRepLead = presRep.standings.find((s: any) => s.status !== 'ineligible') ?? presRep.standings[0];
@@ -72,14 +84,11 @@ const presDemLead = presDem.standings.find((s: any) => s.status !== 'ineligible'
  * ouverte.
  */
 const today = new Date().toISOString().slice(0, 10);
-const allSpecials: SpecialElectionConfig[] = Object.values(specialElections);
-// Une vacance close sans partielle (FL-20, TX-23 : `noSpecial`) n'a pas de date
-// mais n'est plus vive : elle rejoint l'archive, datée du jour où elle a été close.
-const archiveDate = (s: SpecialElectionConfig) => s.electionDate ?? s.noSpecial?.closedOn ?? '';
-const liveSpecials = allSpecials.filter((s) => !s.noSpecial && (!s.electionDate || s.electionDate >= today));
+const allSpecials = Object.values(specialElections);
+const liveSpecials = allSpecials.filter((s) => !s.electionDate || s.electionDate >= today);
 const pastSpecials = allSpecials
-  .filter((s) => s.noSpecial || (s.electionDate && s.electionDate < today))
-  .sort((a, b) => (archiveDate(b) < archiveDate(a) ? -1 : 1));
+  .filter((s) => s.electionDate && s.electionDate < today)
+  .sort((a, b) => (b.electionDate! < a.electionDate! ? -1 : 1));
 
 const specialHref = (s: (typeof allSpecials)[number]) => s.paths[lang] ?? s.paths.en ?? '#';
 
@@ -97,61 +106,61 @@ const specialDek = (s: SpecialElectionConfig) =>
 const pHouse = Math.round((houseDem?.p_majority ?? 0) * 100);
 const pSenate = Math.round((senateDem?.p_majority ?? 0) * 100);
 
+// Après le 3 novembre : les appels de majorité embarqués au build (snapshot du
+// direct) disent qui a gagné. Titre, description et titre de page les suivent ;
+// sans appel, on garde la formulation d'avant le scrutin.
+const resultsHome = usResultsHome(lang);
+const majSide = (ch: 'house' | 'senate') => resultsHome.initial.majorities.find((m) => m.chamber === ch)?.side ?? null;
+const wonHouse = majSide('house');
+const wonSenate = majSide('senate');
+const PARTY = {
+  en: { dem: 'Democrats', rep: 'Republicans' },
+  fr: { dem: 'Les démocrates', rep: 'Les républicains' },
+  es: { dem: 'Los demócratas', rep: 'Los republicanos' },
+}[lang];
+const wonLine = (() => {
+  if (!wonHouse || !wonSenate) return null;
+  if (wonHouse === wonSenate) {
+    return lang === 'fr' ? `${PARTY[wonHouse]} ont remporté la Chambre et le Sénat.`
+      : lang === 'es' ? `${PARTY[wonHouse]} ganaron la Cámara y el Senado.`
+      : `${PARTY[wonHouse]} won the House and the Senate.`;
+  }
+  const low = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+  return lang === 'fr' ? `${PARTY[wonHouse]} ont remporté la Chambre, ${low(PARTY[wonSenate])} le Sénat.`
+    : lang === 'es' ? `${PARTY[wonHouse]} ganaron la Cámara; ${low(PARTY[wonSenate])}, el Senado.`
+    : `${PARTY[wonHouse]} won the House, ${PARTY[wonSenate]} the Senate.`;
+})();
+
 const COPY = {
   en: {
-    title: 'Trump\u2019s 2026 Midterms — House, Senate and Governor Forecast — Vote-Scope',
-    description: 'House control, Senate fragility, special elections, and the Lame-Duck Index in one place. Live projections updated as polls arrive — Vote-Scope.',
+    title: wonLine ? 'U.S. Elections: 2026 Midterm Results and the 2028 Presidential Race — Vote-Scope' : 'Trump\u2019s 2026 Midterms — House, Senate and Governor Forecast — Vote-Scope',
+    description: wonLine ? `${wonLine} Results for the House, Senate and governors, the seats that changed hands, and the 2028 presidential race: primary polls in both parties and the electoral map.` : 'House control, Senate fragility, special elections, and the Lame-Duck Index in one place. Our final projection, and the results as the count comes in on November 3 — Vote-Scope.',
     breadcrumb: 'U.S.',
-    heroEyebrow: 'United States Desk',
-    heroTitle: `Democrats are favoured for the House at ${pHouse}%, and for the Senate at ${pSenate}%.`,
-    heroPromise: "House, Senate and governors, all decided on November 3, 2026, projected from public polls.",
-    heroQuestion: 'Who will control Congress after the 2026 midterm elections?',
-    heroPrimary: 'Senate forecast', heroSecondary: 'House forecast',
-    midtermEyebrow: 'Midterms · November 3, 2026',
-    midtermTitle: 'Three chambers on one ballot.',
-    midtermLede: 'The House, a third of the Senate and 36 governorships are decided the same night. Everything else on this page feeds these three numbers.',
-    daysLabel: 'days to go', dayLabel: 'day to go', todayLabel: 'Election day',
-    house: 'House 2026', senate: 'Senate 2026', governors: 'Governors 2026',
-    houseCta: 'House projection', senateCta: 'Senate projection', govCta: 'Governor projection',
-    majorityD: 'Chance of a D majority', seatsOf: 'of',
+    heroTitle: wonLine ?? `Democrats are favoured for the House at ${pHouse}%, and for the Senate at ${pSenate}%.`,
+    heroPromise: wonLine ? 'The 2026 midterm results, chamber by chamber, and the race that has already begun: 2028.' : "House, Senate and governors, all decided tonight, November 3, 2026: our final projection from public polls, before the first results.",
     govRaces: (n: number) => `36 races on the ballot · ${n} open seats.`,
-    roadEyebrow: 'On the road to November',
-    roadTitle: 'The races still filling in the map.',
-    primaries: 'Primaries 2026', primariesNext: 'Next:', primariesCta: 'Primary tracker',
+    primaries: 'Primaries 2026',
     primariesCount: (decided: number, awaiting: number) => `${decided} nominations settled · ${awaiting} races still awaiting official results.`,
-    liveSpecials: 'Special elections under way', noLiveSpecials: 'No special election is currently pending.',
-    indexEyebrow: 'Vote-Scope indexes',
-    indexTitle: 'Our own instruments.',
-    ldiCta: 'Full index', delta7: 'Change over 7 days',
     radar: 'U.S. Latino Radar',
     radarBody: 'The House and Senate races where Latino electoral weight, competitiveness, and control of Congress intersect — ranked on a 100-point scale.',
-    radarCta: 'Open the radar', radarHref: '/en/us/latino-radar/',
-    cusma: 'CUSMA Showdown', cusmaGap: 'Leverage gap', cusmaCta: 'Goose vs Lame-Duck',
-    beyondEyebrow: 'Beyond 2026',
-    pres: 'Presidential 2028 · The invisible primary',
-    presBody: 'Primary fields plus the electoral-college map.', presCta: 'Presidential desk',
+    radarHref: '/en/us/latino-radar/',
     archiveEyebrow: 'Archive',
-    archiveTitle: 'Special elections already decided', archiveNoSpecial: 'no special election',
-    archiveHint: 'Kept for the record — these races are over.',
+    archiveTitle: 'Before November 3',
+    archiveHint: 'Kept for the record: the primaries and special elections that led up to the midterms.',
+    archivePast: 'Special elections already decided',
     marketEyebrow: 'Prediction markets',
-    marketTitle: 'What the markets say alongside the model',
     marketBalance: 'U.S. Midterms 2026 — balance of power',
     marketPres: 'U.S. Presidential 2028',
-    mcKicker: 'Model vs Market', mcTitle: 'Where the model and the market disagree.',
-    mcBody: 'Control odds, race-level confidence, and the moments traders panic — set right next to our projection, so the gaps are easy to spot.',
-    mcModel: 'Vote-Scope model', mcMarket: 'Polymarket / odds',
-    mcNote: 'Polymarket benchmarks, refreshed daily next to every projection.',
     methodTitle: "How the U.S. forecasts are built",
     methodBody: "Each forecast starts from public polls, corrected for each pollster’s usual lean, then simulates the election district by district and state by state.",
-    projTitle: "The forecasts",
+    projTitle: wonLine ? "Our final forecast before the vote" : "The forecasts",
     colRace: "Race",
     colD: "Democrats",
     colR: "Republicans",
     colChance: "Chance of a Democratic majority",
-    untilTitle: "Before November 3",
     indexTitle2: "The indexes",
     presTitle: "Beyond 2026",
-    updated: "Updated",
+    updated: wonLine ? "Final run" : "Updated",
     ldiTitle: "Lame-Duck Index",
     methodBullets: [
       "House polls feed a model that follows the national vote over time; the Senate and governors are modelled race by race, from state polls and the national climate.",
@@ -163,62 +172,37 @@ const COPY = {
     houseHref: '/en/us/house/', senateHref: '/en/us/senate/', govHref: '/en/us/governors/',
     primariesHref: '/en/us/primaries/', presHref: '/en/us/president/',
     ldiHref: '/en/us/indexes/lame-duck/', cusmaHref: '/en/indexes/cusma-showdown/',
-    indexesHref: '/en/indexes/', homeHref: 'https://vote-scope.com/en/',
+    homeHref: 'https://vote-scope.com/en/',
   },
   fr: {
-    title: 'Les mi-mandats de Trump 2026 — Chambre, Sénat, gouverneurs — Vote-Scope',
-    description: "Contrôle de la Chambre, fragilité du Sénat, partielles et indice Canard boiteux réunis. Projections en direct mises à jour à chaque nouveau sondage — Vote-Scope.",
+    title: wonLine ? 'Élections américaines : résultats des mi-mandats 2026 et présidentielle 2028 — Vote-Scope' : 'Les mi-mandats de Trump 2026 — Chambre, Sénat, gouverneurs — Vote-Scope',
+    description: wonLine ? `${wonLine} Les résultats de la Chambre, du Sénat et des gouverneurs, les sièges qui ont changé de parti, et la présidentielle de 2028 : sondages des primaires des deux partis et carte électorale.` : "Contrôle de la Chambre, fragilité du Sénat, partielles et indice Canard boiteux réunis. Notre projection finale, puis les résultats au fil du dépouillement le 3 novembre — Vote-Scope.",
     breadcrumb: 'États-Unis',
-    heroEyebrow: 'États-Unis',
-    heroTitle: `Les démocrates sont favoris pour la Chambre à ${pHouse} %, et pour le Sénat à ${pSenate} %.`,
-    heroPromise: "Chambre, Sénat et gouverneurs, tous décidés le 3 novembre 2026, projetés à partir des sondages publics.",
-    heroQuestion: 'Qui contrôlera le Congrès après les élections de mi-mandat 2026?',
-    heroPrimary: 'Projection du Sénat', heroSecondary: 'Projection de la Chambre',
-    midtermEyebrow: 'Mi-mandat · 3 novembre 2026',
-    midtermTitle: 'Trois chambres sur un même bulletin.',
-    midtermLede: "La Chambre, un tiers du Sénat et 36 postes de gouverneur se tranchent le même soir. Tout le reste de cette page alimente ces trois chiffres.",
-    daysLabel: 'jours avant le vote', dayLabel: 'jour avant le vote', todayLabel: 'Jour du scrutin',
-    house: 'Chambre 2026', senate: 'Sénat 2026', governors: 'Gouverneurs 2026',
-    houseCta: 'Projection Chambre', senateCta: 'Projection Sénat', govCta: 'Projection des gouverneurs',
-    majorityD: 'Probabilité de majorité D', seatsOf: 'sur',
+    heroTitle: wonLine ?? `Les démocrates sont favoris pour la Chambre à ${pHouse} %, et pour le Sénat à ${pSenate} %.`,
+    heroPromise: wonLine ? 'Les résultats des mi-mandats de 2026, chambre par chambre, et la course qui a déjà commencé : 2028.' : "Chambre, Sénat et gouverneurs, tous décidés ce soir, 3 novembre 2026 : notre projection finale, tirée des sondages publics, avant les premiers résultats.",
     govRaces: (n: number) => `36 courses au bulletin · ${n} sièges ouverts.`,
-    roadEyebrow: 'En route vers novembre',
-    roadTitle: 'Les courses qui remplissent encore la carte.',
-    primaries: 'Primaires 2026', primariesNext: 'Prochaine :', primariesCta: 'Suivi des primaires',
+    primaries: 'Primaires 2026',
     primariesCount: (decided: number, awaiting: number) => `${decided} investitures tranchées · ${awaiting} courses encore sans résultat officiel.`,
-    liveSpecials: 'Partielles en cours', noLiveSpecials: "Aucune partielle n'est en attente en ce moment.",
-    indexEyebrow: 'Indices Vote-Scope',
-    indexTitle: 'Nos propres indices.',
-    ldiCta: 'Index complet', delta7: 'Variation sur 7 jours',
     radar: 'Radar Latino USA',
     radarBody: "Les courses Chambre et Sénat où l’électorat latino, la compétitivité et le contrôle du Congrès se rencontrent — classées sur 100.",
-    radarCta: 'Ouvrir le radar', radarHref: '/fr/us/radar-latino/',
-    cusma: 'Duel ACEUM', cusmaGap: 'Écart de levier', cusmaCta: 'Bernache vs Canard boiteux',
-    beyondEyebrow: 'Au-delà de 2026',
-    pres: 'Présidentielle 2028 · La primaire invisible',
-    presBody: 'Champs de primaire + carte du collège électoral.', presCta: 'Présidentielle 2028',
+    radarHref: '/fr/us/radar-latino/',
     archiveEyebrow: 'Archives',
-    archiveTitle: 'Partielles déjà tranchées', archiveNoSpecial: 'pas de partielle',
-    archiveHint: 'Conservées pour mémoire — ces courses sont finies.',
+    archiveTitle: 'Avant le 3 novembre',
+    archiveHint: 'Conservées pour mémoire : les primaires et les partielles qui ont précédé le mi-mandat.',
+    archivePast: 'Partielles déjà tranchées',
     marketEyebrow: 'Marchés de prédiction',
-    marketTitle: 'Ce que les marchés disent en parallèle du modèle',
     marketBalance: 'Mi-mandat américain 2026 — équilibre des pouvoirs',
     marketPres: 'Présidentielle américaine 2028',
-    mcKicker: 'Modèle vs marché', mcTitle: 'Là où le modèle et le marché divergent.',
-    mcBody: "Contrôle des chambres, confiance par course et les moments où les traders paniquent — placés juste à côté de notre projection, pour que les écarts sautent aux yeux.",
-    mcModel: 'Modèle', mcMarket: 'Marché',
-    mcNote: 'Repères Polymarket, actualisés chaque jour à côté de chaque projection.',
     methodTitle: "Comment nous faisons les projections américaines",
     methodBody: "Chaque projection part des sondages publics, corrigés des écarts habituels de chaque institut, puis simule l’élection district par district et État par État.",
-    projTitle: "Les projections",
+    projTitle: wonLine ? "Notre dernière projection avant le vote" : "Les projections",
     colRace: "Course",
     colD: "Démocrates",
     colR: "Républicains",
     colChance: "Chances de majorité démocrate",
-    untilTitle: "D’ici le 3 novembre",
     indexTitle2: "Les indices",
     presTitle: "Après 2026",
-    updated: "Mis à jour",
+    updated: wonLine ? "Dernier calcul" : "Mis à jour",
     ldiTitle: "Indice Canard boiteux",
     methodBullets: [
       "Les sondages sur la Chambre alimentent un modèle qui suit le vote national dans le temps ; le Sénat et les gouverneurs sont projetés course par course, à partir des sondages d’État et du climat national.",
@@ -230,62 +214,37 @@ const COPY = {
     houseHref: '/fr/us/chambre/', senateHref: '/fr/us/senat/', govHref: '/fr/us/gouverneurs/',
     primariesHref: '/fr/us/primaires/', presHref: '/fr/us/presidentielle/',
     ldiHref: '/fr/us/indexes/lame-duck/', cusmaHref: '/fr/indexes/cusma-showdown/',
-    indexesHref: '/fr/indexes/', homeHref: 'https://vote-scope.com/fr/',
+    homeHref: 'https://vote-scope.com/fr/',
   },
   es: {
-    title: 'Las intermedias de Trump 2026 — Cámara, Senado, gobernadores — Vote-Scope',
-    description: 'Control de la Cámara, fragilidad del Senado, elecciones especiales y el índice Pato Cojo en un solo lugar. Proyecciones en vivo actualizadas con cada encuesta — Vote-Scope.',
+    title: wonLine ? 'Elecciones en EE. UU.: resultados de las intermedias 2026 y la presidencial de 2028 — Vote-Scope' : 'Las intermedias de Trump 2026 — Cámara, Senado, gobernadores — Vote-Scope',
+    description: wonLine ? `${wonLine} Los resultados de la Cámara, el Senado y los gobernadores, los escaños que cambiaron de partido y la presidencial de 2028: encuestas de primarias de ambos partidos y mapa electoral.` : 'Control de la Cámara, fragilidad del Senado, elecciones especiales y el índice Pato Cojo en un solo lugar. Nuestra proyección final y los resultados a medida que avanza el recuento el 3 de noviembre — Vote-Scope.',
     breadcrumb: 'EE. UU.',
-    heroEyebrow: 'Estados Unidos',
-    heroTitle: `Los demócratas son favoritos para la Cámara con un ${pHouse} % y para el Senado con un ${pSenate} %.`,
-    heroPromise: "Cámara, Senado y gobernadores, todos decididos el 3 de noviembre de 2026, proyectados a partir de encuestas públicas.",
-    heroQuestion: '¿Quién controlará el Congreso tras las elecciones intermedias de 2026?',
-    heroPrimary: 'Pronóstico del Senado', heroSecondary: 'Pronóstico de la Cámara',
-    midtermEyebrow: 'Intermedias · 3 de noviembre de 2026',
-    midtermTitle: 'Tres cámaras en una misma papeleta.',
-    midtermLede: 'La Cámara, un tercio del Senado y 36 gobernaciones se deciden la misma noche. Todo lo demás en esta página alimenta esas tres cifras.',
-    daysLabel: 'días para la elección', dayLabel: 'día para la elección', todayLabel: 'Día de la elección',
-    house: 'Cámara 2026', senate: 'Senado 2026', governors: 'Gobernadores 2026',
-    houseCta: 'Proyección Cámara', senateCta: 'Proyección Senado', govCta: 'Proyección de gobernadores',
-    majorityD: 'Probabilidad de mayoría D', seatsOf: 'de',
+    heroTitle: wonLine ?? `Los demócratas son favoritos para la Cámara con un ${pHouse} % y para el Senado con un ${pSenate} %.`,
+    heroPromise: wonLine ? 'Los resultados de las intermedias de 2026, cámara por cámara, y la carrera que ya empezó: 2028.' : "Cámara, Senado y gobernadores, todos decididos esta noche, 3 de noviembre de 2026: nuestra proyección final, a partir de encuestas públicas, antes de los primeros resultados.",
     govRaces: (n: number) => `36 contiendas en la papeleta · ${n} puestos abiertos.`,
-    roadEyebrow: 'Camino a noviembre',
-    roadTitle: 'Las contiendas que todavía completan el mapa.',
-    primaries: 'Primarias 2026', primariesNext: 'Próxima:', primariesCta: 'Seguimiento de primarias',
+    primaries: 'Primarias 2026',
     primariesCount: (decided: number, awaiting: number) => `${decided} nominaciones decididas · ${awaiting} contiendas aún sin resultado oficial.`,
-    liveSpecials: 'Elecciones especiales en curso', noLiveSpecials: 'Ninguna elección especial está pendiente en este momento.',
-    indexEyebrow: 'Índices Vote-Scope',
-    indexTitle: 'Nuestros propios instrumentos.',
-    ldiCta: 'Índice completo', delta7: 'Variación en 7 días',
     radar: 'Radar Latino USA',
     radarBody: 'Las contiendas de Cámara y Senado donde coinciden el peso electoral latino, la competitividad y el control del Congreso — clasificadas sobre 100.',
-    radarCta: 'Abrir el radar', radarHref: '/es/us/radar-latino/',
-    cusma: 'Duelo T-MEC', cusmaGap: 'Brecha de ventaja', cusmaCta: 'Ganso vs Pato cojo',
-    beyondEyebrow: 'Más allá de 2026',
-    pres: 'Presidencial 2028 · La primaria invisible',
-    presBody: 'Campos de primarias + mapa del colegio electoral.', presCta: 'Presidenciales 2028',
+    radarHref: '/es/us/radar-latino/',
     archiveEyebrow: 'Archivo',
-    archiveTitle: 'Especiales ya decididas', archiveNoSpecial: 'sin elección especial',
-    archiveHint: 'Conservadas como registro — estas contiendas terminaron.',
+    archiveTitle: 'Antes del 3 de noviembre',
+    archiveHint: 'Conservadas como registro: las primarias y elecciones especiales previas a las intermedias.',
+    archivePast: 'Especiales ya decididas',
     marketEyebrow: 'Mercados de predicción',
-    marketTitle: 'Lo que dicen los mercados junto al modelo',
     marketBalance: 'Elecciones intermedias 2026 — equilibrio de poder',
     marketPres: 'Elección presidencial 2028',
-    mcKicker: 'Modelo vs. mercado', mcTitle: 'Dónde difieren el modelo y el mercado.',
-    mcBody: 'Probabilidades de control, confianza por carrera y los momentos en que los traders entran en pánico — junto a nuestra proyección, para que las brechas se vean de inmediato.',
-    mcModel: 'Modelo Vote-Scope', mcMarket: 'Polymarket / cuotas',
-    mcNote: 'Referencias de Polymarket, actualizadas a diario junto a cada proyección.',
     methodTitle: "Cómo hacemos las proyecciones de EE. UU.",
     methodBody: "Cada proyección parte de encuestas públicas, corregidas según el sesgo habitual de cada encuestadora, y simula la elección distrito por distrito y estado por estado.",
-    projTitle: "Las proyecciones",
+    projTitle: wonLine ? "Nuestro último pronóstico antes de la votación" : "Las proyecciones",
     colRace: "Contienda",
     colD: "Demócratas",
     colR: "Republicanos",
     colChance: "Probabilidad de mayoría demócrata",
-    untilTitle: "Hasta el 3 de noviembre",
     indexTitle2: "Los índices",
     presTitle: "Después de 2026",
-    updated: "Actualizado",
+    updated: wonLine ? "Último cálculo" : "Actualizado",
     ldiTitle: "Índice Pato Cojo",
     methodBullets: [
       "Las encuestas de la Cámara alimentan un modelo que sigue el voto nacional en el tiempo; el Senado y los gobernadores se proyectan contienda por contienda, con encuestas estatales y el clima nacional.",
@@ -297,11 +256,13 @@ const COPY = {
     houseHref: '/es/us/house/', senateHref: '/es/us/senate/', govHref: '/es/us/gobernadores/',
     primariesHref: '/es/us/primarias/', presHref: '/es/us/presidencial/',
     ldiHref: '/es/us/indexes/lame-duck/', cusmaHref: '/es/indexes/cusma-showdown/',
-    indexesHref: '/es/indexes/', homeHref: 'https://vote-scope.com/es/',
+    homeHref: 'https://vote-scope.com/es/',
   },
 } as const;
 
 const t = COPY[lang];
+const trio = usTrio(lang);
+const liveUrl = (base: string) => `${base.replace(/\/$/, '')}/api/v1/elections/${US_LIVE_EVENT_ID}/live.json`;
 const canonical = `https://vote-scope.com/${lang}/us/`;
 const ldiLabel = partyName(ldi, lang);
 const showdownLabel = lang === 'fr' ? showdownData.showdown.label_fr
@@ -322,32 +283,70 @@ const seatNote = (n: number, oth: number) => {
 };
 const chambers = [
   { label: lang === 'fr' ? 'Chambre des représentants' : lang === 'es' ? 'Cámara de Representantes' : 'House of Representatives', href: t.houseHref,
-    d: houseDem.seats_projected!, r: houseRep.seats_projected!, chance: pctTxt(houseDem.p_majority), note: seatNote(435, houseOth) },
+    d: houseDem.seats_median!, r: 435 - houseDem.seats_median!, chance: pctTxt(houseDem.p_majority), note: seatNote(435, houseOth) },
   { label: lang === 'fr' ? 'Sénat' : lang === 'es' ? 'Senado' : 'Senate', href: t.senateHref,
     d: senateDem.seats_projected ?? Math.round(senateDem.seats_mean!), r: senateRep.seats_projected ?? Math.round(senateRep.seats_mean!), chance: pctTxt(senateDem.p_majority), note: seatNote(100, senateOth) },
   { label: lang === 'fr' ? 'Gouverneurs' : lang === 'es' ? 'Gobernadores' : 'Governors', href: t.govHref,
-    d: govDem.seats_projected ?? Math.round(govDem.seats_mean!), r: govRep.seats_projected ?? Math.round(govRep.seats_mean!), chance: '—', note: `${lang === 'fr' ? 'Les 50 États' : lang === 'es' ? 'Los 50 estados' : 'All 50 states'}${lang === 'fr' ? ' ; ' : '; '}${t.govRaces(govOpenSeats).replace(' · ', ', ').replace(/^./, (c) => c.toLowerCase())}` },
+    d: govDem.seats_projected ?? Math.round(govDem.seats_mean!), r: govRep.seats_projected ?? Math.round(govRep.seats_mean!), chance: pctTxt(govDem.p_majority), note: `${lang === 'fr' ? 'Les 50 États' : lang === 'es' ? 'Los 50 estados' : 'All 50 states'}${lang === 'fr' ? ' ; ' : '; '}${t.govRaces(govOpenSeats).replace(' · ', ', ').replace(/^./, (c) => c.toLowerCase())}` },
 ];
 
 const firstSentence = (txt: string) => { const m = /^(.+?[.!?])(\s|$)/.exec(txt.trim()); return m ? m[1] : txt; };
-const untilItems = [
-  { meta: nextPrimary ? `${t.primariesNext} ${nextPrimaryStates}` : undefined, title: t.primaries, text: t.primariesCount(primaryMeta.n_races_decided, primaryMeta.n_races_awaiting), href: t.primariesHref },
+// Le 3 novembre, primaires et partielles vacantes passent aux archives : la
+// carte qu'elles remplissaient se remplit ce soir.
+const archiveItems = [
+  { title: t.primaries, text: t.primariesCount(primaryMeta.n_races_decided, primaryMeta.n_races_awaiting), href: t.primariesHref },
   ...liveSpecials.map((sp) => ({ meta: specialKicker(sp), title: specialHeadline(sp).replace(/\n/g, ' '), text: firstSentence(specialDek(sp)), href: specialHref(sp) })),
 ];
 const ldiDelta = `${ldi.delta_7d >= 0 ? '+' : '−'}${num(Math.abs(ldi.delta_7d), lang, 1)}`;
 const indexItems = [
+  { meta: `${approvalData.current.approve.toFixed(1).replace('.', lang === 'en' ? '.' : ',')}${lang === 'en' ? '%' : ' %'} · ${lang === 'fr' ? 'solde' : lang === 'es' ? 'saldo' : 'net'} ${approvalData.current.net > 0 ? '+' : '−'}${Math.abs(approvalData.current.net).toFixed(1).replace('.', lang === 'en' ? '.' : ',')}`,
+    title: lang === 'fr' ? 'Popularité de Donald Trump' : lang === 'es' ? 'Aprobación de Donald Trump' : 'Trump approval rating',
+    text: lang === 'fr' ? 'Notre moyenne des sondages, mise à jour chaque jour.' : lang === 'es' ? 'Nuestra media de encuestas, actualizada a diario.' : 'Our polling average, updated daily.',
+    href: lang === 'fr' ? '/fr/us/approbation/' : lang === 'es' ? '/es/us/aprobacion/' : '/en/us/approval/' },
   { meta: lang === 'fr' ? `${Math.round(ldi.score)} sur 100 · ${ldiLabel} · ${ldiDelta} en 7 jours` : lang === 'es' ? `${Math.round(ldi.score)} sobre 100 · ${ldiLabel} · ${ldiDelta} en 7 días` : `${Math.round(ldi.score)} out of 100 · ${ldiLabel} · ${ldiDelta} over 7 days`,
-    color: ldi.zone_color, title: t.ldiTitle, text: lang === 'fr' ? 'Ce qu’il reste de poids au président avant les élections de mi-mandat.' : lang === 'es' ? 'El peso que le queda al presidente antes de las intermedias.' : 'How much weight the president has left before the midterms.', href: t.ldiHref },
+    color: ldi.zone_color, title: t.ldiTitle, text: lang === 'fr' ? 'Le poids politique qu’il reste au président, mesuré sur 100.' : lang === 'es' ? 'El peso político que le queda al presidente, medido sobre 100.' : 'How much political weight the president has left, on a 100-point scale.', href: t.ldiHref },
   { title: t.radar, text: t.radarBody, href: t.radarHref },
   { meta: lang === 'fr' ? `Écart de ${Math.round(showdownData.showdown.gap)} points · ${showdownLabel}` : lang === 'es' ? `Diferencia de ${Math.round(showdownData.showdown.gap)} puntos · ${showdownLabel}` : `${Math.round(showdownData.showdown.gap)}-point gap · ${showdownLabel}`,
     title: lang === 'fr' ? 'Guerre commerciale Canada–États-Unis' : lang === 'es' ? 'Guerra comercial Canadá–EE. UU.' : 'Canada–U.S. trade war', text: lang === 'fr' ? 'Le rapport de force entre Ottawa et Washington.' : lang === 'es' ? 'La relación de fuerzas entre Ottawa y Washington.' : 'The balance of power between Ottawa and Washington.', href: t.cusmaHref },
 ];
+const house28Dem = (house2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
+const senate28Dem = (senate2028.parties as unknown as SeatParty[]).find((p) => p.party === 'us_dem')!;
+const gov28Rows = governor2028.ridings as Array<{ projection: { winner: string } }>;
+const gov28Dem = gov28Rows.filter((r) => r.projection.winner === 'us_dem').length;
+const gov28Rep = gov28Rows.filter((r) => r.projection.winner === 'us_rep').length;
 const presItems = [
+  { meta: lang === 'fr' ? `Si l’on votait aujourd’hui : ${Math.round(house28Dem.seats_mean!)} sièges démocrates, ${pctTxt(house28Dem.p_majority)} de chances de majorité`
+      : lang === 'es' ? `Si se votara hoy: ${Math.round(house28Dem.seats_mean!)} escaños demócratas, ${pctTxt(house28Dem.p_majority)} de probabilidad de mayoría`
+      : `If the election were held today: ${Math.round(house28Dem.seats_mean!)} Democratic seats, ${pctTxt(house28Dem.p_majority)} chance of a majority`,
+    title: lang === 'fr' ? 'Chambre des représentants 2028' : lang === 'es' ? 'Cámara de Representantes 2028' : 'The 2028 House',
+    text: lang === 'fr' ? 'Notre projection des 435 districts pour le 7 novembre 2028, à partir des résultats de 2026.' : lang === 'es' ? 'Nuestra proyección de los 435 distritos para el 7 de noviembre de 2028, a partir de los resultados de 2026.' : 'Our forecast for all 435 districts on November 7, 2028, built on the 2026 results.',
+    href: t.houseHref },
+  { meta: lang === 'fr' ? `Si l’on votait aujourd’hui : ${Math.round(senate28Dem.seats_mean!)} sièges démocrates sur 100, ${pctTxt(senate28Dem.p_majority)} de chances de majorité`
+      : lang === 'es' ? `Si se votara hoy: ${Math.round(senate28Dem.seats_mean!)} escaños demócratas de 100, ${pctTxt(senate28Dem.p_majority)} de probabilidad de mayoría`
+      : `If the election were held today: ${Math.round(senate28Dem.seats_mean!)} Democratic seats out of 100, ${pctTxt(senate28Dem.p_majority)} chance of a majority`,
+    title: lang === 'fr' ? 'Sénat 2028' : lang === 'es' ? 'Senado 2028' : 'The 2028 Senate',
+    text: lang === 'fr' ? 'Notre projection des 35 sièges en jeu le 7 novembre 2028, à partir de leur dernier scrutin.' : lang === 'es' ? 'Nuestra proyección de los 35 escaños en juego el 7 de noviembre de 2028, a partir de su última elección.' : 'Our forecast for the 35 seats up on November 7, 2028, built on each seat’s last election.',
+    href: t.senateHref },
+  { meta: lang === 'fr' ? `${gov28Rows.length} courses le 7 novembre 2028 : ${gov28Dem} penchent démocrate, ${gov28Rep} républicain`
+      : lang === 'es' ? `${gov28Rows.length} contiendas el 7 de noviembre de 2028: ${gov28Dem} se inclinan por los demócratas, ${gov28Rep} por los republicanos`
+      : `${gov28Rows.length} races on November 7, 2028: ${gov28Dem} lean Democratic, ${gov28Rep} Republican`,
+    title: lang === 'fr' ? 'Gouverneurs 2028' : lang === 'es' ? 'Gobernadores 2028' : 'The 2028 governor races',
+    text: lang === 'fr' ? 'Notre projection État par État, dont deux sièges ouverts : le Montana et l’Utah.' : lang === 'es' ? 'Nuestra proyección estado por estado, con dos escaños abiertos: Montana y Utah.' : 'Our state-by-state forecast, including two open seats: Montana and Utah.',
+    href: t.govHref },
   { meta: lang === 'fr' ? `Primaires : ${presRepLead.short_label} ${Math.round(presRepLead.share)} % chez les républicains, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % chez les démocrates`
       : lang === 'es' ? `Primarias: ${presRepLead.short_label} ${Math.round(presRepLead.share)} % entre los republicanos, ${presDemLead.short_label} ${Math.round(presDemLead.share)} % entre los demócratas`
       : `Primaries: ${presRepLead.short_label} ${Math.round(presRepLead.share)}% among Republicans, ${presDemLead.short_label} ${Math.round(presDemLead.share)}% among Democrats`,
     title: lang === 'fr' ? 'Présidentielle de 2028' : lang === 'es' ? 'Presidencial de 2028' : 'The 2028 presidential race',
     text: lang === 'fr' ? 'Les candidatures dans les deux partis et la carte du collège électoral.' : lang === 'es' ? 'Las candidaturas en ambos partidos y el mapa del colegio electoral.' : 'The candidates in both parties and the electoral-college map.', href: t.presHref },
+  { title: lang === 'fr' ? 'Primaire démocrate 2028' : lang === 'es' ? 'Primaria demócrata 2028' : '2028 Democratic primary',
+    text: lang === 'fr' ? 'La moyenne des sondages, candidat par candidat.' : lang === 'es' ? 'La media de encuestas, candidato por candidato.' : 'The polling average, candidate by candidate.',
+    href: `${t.presHref}${lang === 'fr' ? 'primaire-democrate' : lang === 'es' ? 'primaria-democrata' : 'democratic-primary'}/` },
+  { title: lang === 'fr' ? 'Primaire républicaine 2028' : lang === 'es' ? 'Primaria republicana 2028' : '2028 Republican primary',
+    text: lang === 'fr' ? 'La moyenne des sondages, candidat par candidat.' : lang === 'es' ? 'La media de encuestas, candidato por candidato.' : 'The polling average, candidate by candidate.',
+    href: `${t.presHref}${lang === 'fr' ? 'primaire-republicaine' : lang === 'es' ? 'primaria-republicana' : 'republican-primary'}/` },
+  { title: lang === 'fr' ? 'Gouverneurs 2027' : lang === 'es' ? 'Gobernadores 2027' : 'The 2027 governor races',
+    text: lang === 'fr' ? 'Kentucky, Louisiane, Mississippi : dates et candidatures.' : lang === 'es' ? 'Kentucky, Luisiana, Misisipi: fechas y candidaturas.' : 'Kentucky, Louisiana, Mississippi: dates and candidates.',
+    href: lang === 'fr' ? '/fr/us/gouverneurs-2027/' : lang === 'es' ? '/es/us/gobernadores-2027/' : '/en/us/governors-2027/' },
 ];
 ---
 
@@ -357,7 +356,7 @@ const presItems = [
   canonical={canonical}
   lang={lang}
   currentPage="usa-hub"
-  ogImage="https://vote-scope.com/og/vote-scope.png"
+  ogImage={`https://vote-scope.com${trio.image}?v=${trio.runDate}`}
   alternates={{ en: 'https://vote-scope.com/en/us/', fr: 'https://vote-scope.com/fr/us/', es: 'https://vote-scope.com/es/us/' }}
   jsonLd={[
     {
@@ -378,6 +377,20 @@ const presItems = [
   ]}
 >
   <PageHeader title={t.heroTitle} promise={t.heroPromise} preferredSourceLocale={lang} />
+
+  <div class="container">
+    <UsNationalCalls client:load lang={lang} liveUrl={liveUrl(US_LIVE_API_BASE)} fallbackUrl={liveUrl(US_LIVE_FALLBACK_API_BASE)}
+      demColor={houseDem.color} repColor={houseRep.color} pageUrl={canonical} />
+  </div>
+
+  <UsResultsHome client:load lang={lang} {...resultsHome} />
+
+  <UsPreCount lang={lang} />
+
+  <section class="container us-block">
+    <UsNeedle client:load lang={lang} liveUrl={liveUrl(US_LIVE_API_BASE)} fallbackUrl={liveUrl(US_LIVE_FALLBACK_API_BASE)}
+      demColor={houseDem.color} repColor={houseRep.color} />
+  </section>
 
   <section class="container us-block" aria-labelledby="us-proj">
     <h2 id="us-proj">{t.projTitle}</h2>
@@ -402,33 +415,20 @@ const presItems = [
   </section>
 
   <section class="container us-block">
-    <StoryList heading={t.untilTitle} items={untilItems} size="sm" />
-    {pastSpecials.length > 0 && (
-      <details class="us-archive">
-        <summary>{t.archiveTitle} ({pastSpecials.length})</summary>
-        <ul>
-          {pastSpecials.map((s) => (
-            <li>
-              <a href={specialHref(s)}>{specialHeadline(s).replace(/\n/g, ' ')}</a>
-              <span class="us-small"> · {s.noSpecial ? t.archiveNoSpecial : longDate(s.electionDate, lang)}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-    )}
-  </section>
-
-  <section class="container us-block">
-    <StoryList heading={t.indexTitle2} items={indexItems} size="sm" />
+    <UsTrioShare client:visible lang={lang} text={trio.text} url={trio.url} image={trio.image} runDate={trio.runDate} />
   </section>
 
   <section class="container us-block">
     <StoryList heading={t.presTitle} items={presItems} size="sm" />
   </section>
 
+  <section class="container us-block">
+    <StoryList heading={t.indexTitle2} items={indexItems} size="sm" />
+  </section>
+
   <section class="container us-block" aria-labelledby="us-markets">
     <h2 id="us-markets">{t.marketEyebrow}</h2>
-    <PolymarketEmbed lang={lang} slug="2026-balance-of-power-d-senate-d-house-949" title={t.marketBalance} />
+    {!wonLine && <PolymarketEmbed lang={lang} slug="2026-balance-of-power-d-senate-d-house-949" title={t.marketBalance} />}
     <PolymarketEmbed lang={lang} slug="will-gavin-newsom-win-the-2028-us-presidential-election" title={t.marketPres} />
   </section>
 
@@ -436,6 +436,25 @@ const presItems = [
     <div class="container">
       <AffiliateCard partner="proton" lang={lang} visual placement="us-desk" />
     </div>
+  </section>
+
+  <section class="container us-block" aria-labelledby="us-archive">
+    <h2 id="us-archive">{t.archiveEyebrow} · {t.archiveTitle}</h2>
+    <p class="us-small">{t.archiveHint}</p>
+    <StoryList items={archiveItems} size="sm" />
+    {pastSpecials.length > 0 && (
+      <details class="us-archive">
+        <summary>{t.archivePast} ({pastSpecials.length})</summary>
+        <ul>
+          {pastSpecials.map((s) => (
+            <li>
+              <a href={specialHref(s)}>{specialHeadline(s).replace(/\n/g, ' ')}</a>
+              <span class="us-small"> · {longDate(s.electionDate, lang)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
   </section>
 
   <DeskSections lang={lang} desk="us" />
@@ -462,4 +481,11 @@ const presItems = [
   .us-archive summary { cursor: pointer; font-weight: 600; }
   .us-archive ul { margin: 0.75rem 0 0; padding-left: 1.1rem; }
   .us-archive li { margin-bottom: 0.35rem; }
+</style>
+<style is:global>
+  .ust { border-top: 4px solid var(--ink); padding-top: 12px; }
+  .ust-h { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+  .ust-text { margin: 0 0 12px; padding: 12px 14px; background: var(--paper-2, #f4f4f4); font-size: 16px; line-height: 1.45; user-select: all; }
+  .ust-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .ust-img { font-size: 15px; color: var(--ink-3); }
 </style>

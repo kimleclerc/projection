@@ -11,7 +11,7 @@
 import { PARTY_ES } from '../party-names';
 import { SHARE_ELECTIONS, type Lang } from './elections';
 import { faceOff } from './fr-face';
-import { simulateRidings, decodeState, partyLabel as simPartyLabel, regionLabel, type SimDoc } from '../mini-sim';
+import { simulate, simulateRidings, decodeState, partyLabel as simPartyLabel, regionLabel, type SimDoc } from '../mini-sim';
 
 export type Format = 'wide' | 'square' | 'story';
 export type Node = { type: string; props: Record<string, unknown> };
@@ -83,7 +83,7 @@ const seatsOf = (p: any) => Math.round(p.seats_projected ?? p.seats_median ?? p.
 // ------------------------------------------------------------------ cadre commun
 
 /** En-tête (nom du scrutin, date) et pied (symbole, signature, site) : petits. */
-function frame(fmt: Format, lang: Lang, title: string, sub: string, body: Node, foot: string): Node {
+export function frame(fmt: Format, lang: Lang, title: string, sub: string, body: Node, foot: string): Node {
   const { w, h: H } = SIZE[fmt];
   const pad = fmt === 'wide' ? 34 : 44;
   const mark = fmt === 'wide' ? 34 : 46;
@@ -317,6 +317,12 @@ export function mapCard(fmt: Format, { key, lang, latest, geo }: MapCardInput): 
 // ------------------------------------------------------------------ projection
 
 export function projectionCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  if (key === 'spain' && latest.blocs && latest.national) return spainCard(fmt, { key, lang, latest });
+  if (key === 'us-approval' && latest.series) return approvalCard(fmt, { key, lang, latest });
+  if (key === 'us-governor-2027' && latest.races) return governors2027Card(fmt, { key, lang, latest });
+  if (key === 'us-president' && latest.primary) return primaryCard(fmt, { key, lang, latest });
+  if ((key === 'us-president-dem' || key === 'us-president-rep') && latest.primary) return partyPrimaryCard(fmt, { key, lang, latest });
+  if (key === 'us-president-early' && latest.primary) return earlyStatesCard(fmt, { key, lang, latest });
   const t = T[lang];
   const el = SHARE_ELECTIONS[key];
   const { w } = SIZE[fmt];
@@ -347,6 +353,280 @@ export function projectionCard(fmt: Format, { key, lang, latest }: { key: string
     head, ...parties.map(row), bar,
     h('div', { marginTop: 8, fontSize: 15, fontWeight: 600, color: INK_2 }, t.majority(majority)));
   return frame(fmt, lang, el.name[lang], el.when[lang], body, asOfLine(key, lang, latest));
+}
+
+// ------------------------------------------------------------------ Espagne (Congrès, blocs)
+
+const ES_T = {
+  fr: { bloc: 'PP + Vox', maj: (p: string) => `Majorité absolue dans ${p} des simulations`, seats: 'Sièges projetés', range: 'Fourchette à 80 %', vote: 'Voix', line: '176 pour la majorité absolue', inv: 'Bloc d’investiture de Sánchez (2023)' },
+  en: { bloc: 'PP + Vox', maj: (p: string) => `Majority in ${p} of simulations`, seats: 'Projected seats', range: '80% range', vote: 'Vote', line: '176 for a majority', inv: 'Sánchez’s 2023 investiture bloc' },
+  es: { bloc: 'PP + Vox', maj: (p: string) => `Mayoría absoluta en el ${p} de las simulaciones`, seats: 'Escaños proyectados', range: 'Horquilla al 80 %', vote: 'Voto', line: '176 para la mayoría absoluta', inv: 'Bloque de investidura de Sánchez (2023)' },
+} as const;
+
+/** Espagne : la question est un bloc (PP + Vox), pas un parti seul. */
+function spainCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = ES_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const { w } = SIZE[fmt];
+  const pad = fmt === 'wide' ? 34 : 44;
+  const inner = w - pad * 2;
+  const big = fmt !== 'wide';
+  const nat = latest.national as Record<string, any>;
+  const meta = (k: string) => latest.parties.find((p: any) => p.party === k) ?? { party: k, color: '#999999' };
+  const order = Object.keys(nat).sort((a, b) => nat[b].seats_median - nat[a].seats_median).slice(0, fmt === 'wide' ? 4 : 6);
+  const pp = latest.blocs.pp_vox;
+  const dec = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const row = (k: string) => {
+    const p = meta(k);
+    return h('div', { alignItems: 'center', borderBottom: `1px solid ${RULE}`, padding: fmt === 'story' ? '20px 0' : big ? '14px 0' : '4px 0' },
+      h('div', { width: 8, height: big ? 40 : 26, backgroundColor: p.color, marginRight: 14 }),
+      h('div', { flexGrow: 1, fontSize: big ? 30 : 26, fontWeight: 700 }, partyLabel(p, lang)),
+      h('div', { width: 150, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 58 : 40, lineHeight: 1, color: p.color }, String(nat[k].seats_median)),
+      h('div', { width: 150, justifyContent: 'flex-end', fontSize: 20, fontWeight: 600, color: INK_3 }, `${nat[k].seats_p10}–${nat[k].seats_p90}`),
+      h('div', { width: 120, justifyContent: 'flex-end', fontSize: big ? 26 : 22, fontWeight: 600, color: INK_2 }, lang === 'en' ? `${dec(nat[k].vote_mean)}%` : `${dec(nat[k].vote_mean)} %`));
+  };
+  const head = h('div', { alignItems: 'center', borderBottom: `1px solid ${INK}`, paddingBottom: 6, fontSize: 15, fontWeight: 600, color: INK_3 },
+    h('div', { flexGrow: 1, marginLeft: 22 }, T[lang].party),
+    h('div', { width: 150, justifyContent: 'flex-end' }, t.seats),
+    h('div', { width: 150, justifyContent: 'flex-end' }, t.range),
+    h('div', { width: 120, justifyContent: 'flex-end' }, t.vote));
+  // Barre : PP puis Vox depuis la gauche, ligne des 176.
+  const ppW = (nat.pp.seats_median / 350) * inner;
+  const voxW = (nat.vox.seats_median / 350) * inner;
+  const bar = h('div', { position: 'relative', width: inner, height: big ? 30 : 20, marginTop: big ? 18 : 10, backgroundColor: RULE },
+    h('div', { width: ppW, height: big ? 30 : 20, backgroundColor: meta('pp').color }),
+    h('div', { width: voxW, height: big ? 30 : 20, backgroundColor: meta('vox').color }),
+    h('div', { position: 'absolute', left: (176 / 350) * inner - 1, top: -6, width: 3, height: big ? 42 : 32, backgroundColor: INK }));
+  const hero = h('div', { alignItems: 'baseline', marginBottom: big ? 26 : 8 },
+    h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 120 : 64, lineHeight: 1, color: INK }, pct(pp.p_majority, lang)),
+    h('div', { flexDirection: 'column', marginLeft: 18, flexShrink: 1 },
+      h('div', { fontSize: big ? 30 : 24, fontWeight: 700 }, `${t.bloc}${lang === 'fr' ? ' : ' : ': '}${pp.median} (${pp.p10}–${pp.p90})`),
+      h('div', { fontSize: big ? 22 : 18, fontWeight: 600, color: INK_2 }, t.maj(pct(pp.p_majority, lang)))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center', paddingTop: big ? 10 : 2 },
+    h('div', { fontSize: big ? 50 : 30, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 24 : 4 }, el.question[lang]),
+    hero, head, ...order.map(row), bar,
+    h('div', { marginTop: 8, fontSize: 15, fontWeight: 600, color: INK_2 }, t.line));
+  return frame(fmt, lang, el.name[lang], el.when[lang], body, asOfLine(key, lang, latest));
+}
+
+// ------------------------------------------------------------------ présidentielle américaine (primaires)
+
+const PRIM_T = {
+  fr: { dem: 'Primaire démocrate', rep: 'Primaire républicaine', avg: 'Moyenne des sondages, tendance sur 30 jours', foot: (n: string, d: string) => `${n} sondages de primaire · Moyenne du ${d}` },
+  en: { dem: 'Democratic primary', rep: 'Republican primary', avg: 'Polling average, 30-day trend', foot: (n: string, d: string) => `${n} primary polls · Average of ${d}` },
+  es: { dem: 'Primarias demócratas', rep: 'Primarias republicanas', avg: 'Promedio de encuestas, tendencia a 30 días', foot: (n: string, d: string) => `${n} encuestas de primarias · Promedio del ${d}` },
+} as const;
+
+/** Présidentielle US, phase des primaires : les deux courses côte à côte. */
+function primaryCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = PRIM_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const big = fmt !== 'wide';
+  const n = fmt === 'story' ? 7 : big ? 6 : 5;
+  const dec = (v: number) => (lang === 'en' ? v.toFixed(0) : v.toFixed(0));
+  const trend = (v: number) => (Math.abs(v) < 0.5 ? '=' : `${v > 0 ? '+' : '−'}${(lang === 'en' ? Math.abs(v).toFixed(1) : Math.abs(v).toFixed(1).replace('.', ','))}`);
+  const col = (party: any, title: string) => {
+    const rows = (party.standings as any[]).slice(0, n);
+    const max = Math.max(...rows.map((r) => r.share), 1);
+    const colW = fmt === 'wide' ? 553 : SIZE[fmt].w - 88;
+    const nameW = big ? 300 : 190;
+    const barW = colW - nameW - 70 - 64 - 10;
+    return h('div', { flexDirection: 'column', width: colW, flexShrink: 0, marginRight: fmt === 'wide' ? 26 : 0, marginBottom: fmt === 'wide' ? 0 : 28 },
+      h('div', { fontSize: big ? 30 : 24, fontWeight: 700, color: party.color, borderBottom: `3px solid ${party.color}`, paddingBottom: 6, marginBottom: 6 }, title),
+      ...rows.map((r) => h('div', { alignItems: 'center', padding: fmt === 'story' ? '12px 0' : big ? '7px 0' : '4px 0', borderBottom: `1px solid ${RULE}` },
+        h('div', { width: nameW, flexShrink: 0, fontSize: big ? 25 : 20, fontWeight: 700 }, r.name),
+        h('div', { width: barW, flexShrink: 0, height: big ? 18 : 14, backgroundColor: PAPER_2, marginRight: 10 },
+          h('div', { width: Math.round((r.share / max) * barW), height: big ? 18 : 14, backgroundColor: party.color })),
+        h('div', { width: 70, flexShrink: 0, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 38 : 30, lineHeight: 1 }, `${dec(r.share)}`),
+        h('div', { width: 64, flexShrink: 0, justifyContent: 'flex-end', fontSize: big ? 19 : 15, fontWeight: 600, color: r.trend > 0.5 ? '#2e7d32' : r.trend < -0.5 ? '#b71c1c' : INK_3 }, trend(r.trend)))));
+  };
+  const p = latest.primary;
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05 }, el.question[lang]),
+    h('div', { fontSize: big ? 22 : 17, fontWeight: 600, color: INK_2, marginTop: 6, marginBottom: big ? 26 : 12 }, t.avg),
+    h('div', { flexDirection: fmt === 'wide' ? 'row' : 'column' }, col(p.dem, t.dem), col(p.rep, t.rep)));
+  return frame(fmt, lang, el.name[lang], el.when[lang], body, t.foot(nf(latest.meta.n_primary_polls, lang), longDate(latest.meta.run_date, lang)));
+}
+
+/** Une seule primaire, plus de noms que la carte à deux colonnes. */
+function partyPrimaryCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = PRIM_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const party = latest.primary[key.endsWith('-dem') ? 'dem' : 'rep'];
+  const big = fmt !== 'wide';
+  const n = fmt === 'story' ? 14 : big ? 10 : 7;
+  const rows = (party.standings as any[]).filter((r) => r.share >= 1).slice(0, n);
+  const max = Math.max(...rows.map((r) => r.share), 1);
+  const colW = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const nameW = big ? 380 : 330;
+  const barW = colW - nameW - 90 - 70 - 10;
+  const one = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const trend = (v: number) => (Math.abs(v) < 0.5 ? '=' : `${v > 0 ? '+' : '−'}${one(Math.abs(v))}`);
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05 }, el.question[lang]),
+    h('div', { fontSize: big ? 22 : 17, fontWeight: 600, color: INK_2, marginTop: 6, marginBottom: big ? 22 : 10 }, t.avg),
+    ...rows.map((r) => h('div', { alignItems: 'center', padding: fmt === 'story' ? '12px 0' : big ? '8px 0' : '3px 0', borderBottom: `1px solid ${RULE}`, color: r.status === 'ineligible' ? INK_3 : INK },
+      h('div', { width: nameW, flexShrink: 0, fontSize: big ? 26 : 20, fontWeight: 700 }, r.name),
+      h('div', { width: barW, flexShrink: 0, height: big ? 18 : 13, backgroundColor: PAPER_2, marginRight: 10 },
+        h('div', { width: Math.round((r.share / max) * barW), height: big ? 18 : 13, backgroundColor: r.status === 'ineligible' ? VIDE : party.color })),
+      h('div', { width: 90, flexShrink: 0, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 38 : 28, lineHeight: 1 }, one(r.share)),
+      h('div', { width: 70, flexShrink: 0, justifyContent: 'flex-end', fontSize: big ? 19 : 15, fontWeight: 600, color: r.trend > 0.5 ? '#2e7d32' : r.trend < -0.5 ? '#b71c1c' : INK_3 }, trend(r.trend)))));
+  return frame(fmt, lang, el.name[lang], el.when[lang], body, t.foot(nf(party.n_polls, lang), longDate(latest.meta.run_date, lang)));
+}
+
+const EARLY_NAMES: Record<string, Record<Lang, string>> = {
+  IA: { fr: 'Iowa', en: 'Iowa', es: 'Iowa' },
+  NH: { fr: 'New Hampshire', en: 'New Hampshire', es: 'Nuevo Hampshire' },
+  SC: { fr: 'Caroline du Sud', en: 'South Carolina', es: 'Carolina del Sur' },
+  NV: { fr: 'Nevada', en: 'Nevada', es: 'Nevada' },
+};
+const EARLY_T = {
+  fr: { dem: 'Démocrates', rep: 'Républicains', none: 'Aucun sondage', polls: (n: number) => `${n} sondage${n > 1 ? 's' : ''}`, foot: (d: string) => `Moyenne des sondages d’État · ${d}` },
+  en: { dem: 'Democrats', rep: 'Republicans', none: 'No poll yet', polls: (n: number) => `${n} poll${n > 1 ? 's' : ''}`, foot: (d: string) => `State polling averages · ${d}` },
+  es: { dem: 'Demócratas', rep: 'Republicanos', none: 'Sin encuestas', polls: (n: number) => `${n} encuesta${n > 1 ? 's' : ''}`, foot: (d: string) => `Promedios de encuestas estatales · ${d}` },
+} as const;
+
+/** Premiers États : chaque moyenne avec le nombre de sondages derrière elle. */
+function earlyStatesCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = EARLY_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const early = latest.primary.early_states ?? {};
+  const states = ['IA', 'NH', 'SC', 'NV'].filter((s) => early[s]);
+  const big = fmt !== 'wide';
+  const cols = fmt === 'wide' ? 4 : fmt === 'square' ? 2 : 1;
+  const inner = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const cellW = Math.floor((inner - cols * 18) / cols);
+  const one = (v: number) => (lang === 'en' ? v.toFixed(0) : v.toFixed(0));
+  const partyBlock = (st: string, party: 'us_dem' | 'us_rep') => {
+    const e = early[st][party];
+    const color = party === 'us_dem' ? '#1f77d0' : '#c62828';
+    return h('div', { flexDirection: 'column', marginTop: big ? 12 : 8 },
+      h('div', { fontSize: big ? 19 : 14, fontWeight: 700, color, borderBottom: `2px solid ${color}`, paddingBottom: 3, marginBottom: 4 },
+        `${party === 'us_dem' ? t.dem : t.rep}${e ? ` · ${t.polls(e.n_polls)}` : ''}`),
+      ...(e ? e.top.slice(0, fmt === 'wide' ? 3 : 3).map((c: any) => h('div', { justifyContent: 'space-between', fontSize: big ? 24 : 17, fontWeight: 600, padding: '2px 0' },
+        h('div', {}, c.short_label), h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700 }, one(c.share))))
+        : [h('div', { fontSize: big ? 20 : 15, color: INK_3 }, t.none)]));
+  };
+  const cells = states.map((st) => h('div', { flexDirection: 'column', width: cellW, flexShrink: 0, marginRight: 18, marginBottom: big ? 22 : 0 },
+    h('div', { fontSize: big ? 32 : 24, fontWeight: 700 }, EARLY_NAMES[st][lang]),
+    partyBlock(st, 'us_rep'), partyBlock(st, 'us_dem')));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 22 : 12 }, el.question[lang]),
+    h('div', { flexDirection: 'row', flexWrap: 'wrap' }, ...cells));
+  return frame(fmt, lang, el.name[lang], el.when[lang], body, t.foot(longDate(latest.meta.run_date, lang)));
+}
+
+const APPROVAL_T = {
+  fr: { a: 'Approuvent', d: 'Désapprouvent', net: 'Solde', foot: (n: number, d: string) => `Moyenne Vote-Scope de ${n} sondages sur 60 jours · ${d}` },
+  en: { a: 'Approve', d: 'Disapprove', net: 'Net', foot: (n: number, d: string) => `Vote-Scope average of ${n} polls over 60 days · ${d}` },
+  es: { a: 'Aprueban', d: 'Desaprueban', net: 'Neto', foot: (n: number, d: string) => `Media Vote-Scope de ${n} encuestas en 60 días · ${d}` },
+} as const;
+
+/** Popularité présidentielle : les deux chiffres du jour et la courbe depuis l'investiture. */
+function approvalCard(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = APPROVAL_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const c = latest.current;
+  const big = fmt !== 'wide';
+  const one = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const pc = (v: number) => (lang === 'en' ? `${one(v)}%` : `${one(v)} %`);
+  const A = '#2e7d32', D = '#b71c1c';
+  const series = latest.series as { approve: number; disapprove: number }[];
+  const w = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const hgt = fmt === 'wide' ? 250 : fmt === 'square' ? 420 : 760;
+  const y = (v: number) => Math.round((1 - (v - 30) / 35) * hgt);
+  const step = Math.max(1, Math.floor(series.length / 120));
+  const pts = series.filter((_, i) => i % step === 0 || i === series.length - 1);
+  const dot = (v: number, color: string) => pts.map((s, i) => h('div', { position: 'absolute', left: Math.round((i / (pts.length - 1)) * (w - 6)), top: y((s as any)[v]) - 3, width: 5, height: 5, backgroundColor: color }));
+  const fig = (label: string, v: string, color: string) => h('div', { flexDirection: 'column', marginRight: 36 },
+    h('div', { fontSize: big ? 22 : 17, fontWeight: 600, color: INK_3 }, label),
+    h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 84 : 60, lineHeight: 1, color }, v));
+  const netV = `${c.net > 0 ? '+' : c.net < 0 ? '−' : ''}${one(Math.abs(c.net))}`;
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 46 : 32, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 18 : 8 }, el.question[lang]),
+    h('div', { flexDirection: 'row', marginBottom: big ? 22 : 10 }, fig(t.a, pc(c.approve), A), fig(t.d, pc(c.disapprove), D), fig(t.net, netV, INK)),
+    h('div', { position: 'relative', width: w, height: hgt, borderTop: `1px solid ${RULE}`, borderBottom: `1px solid ${RULE}` },
+      h('div', { position: 'absolute', left: 0, top: y(50), width: w, height: 1, backgroundColor: INK_3 }),
+      ...dot('disapprove', D), ...dot('approve', A)));
+  return frame(fmt, lang, el.name[lang], '', body, t.foot(latest.meta.n_polls_window, longDate(latest.meta.run_date, lang)));
+}
+
+const G27_T = {
+  fr: { gov: 'Sortant', limited: 'ne se représente pas', eligible: 'peut se représenter', foot: (d: string) => `Candidatures déclarées au ${d}`, dem: 'D', rep: 'R' },
+  en: { gov: 'Incumbent', limited: 'term-limited', eligible: 'eligible', foot: (d: string) => `Declared candidates as of ${d}`, dem: 'D', rep: 'R' },
+  es: { gov: 'Titular', limited: 'no puede presentarse', eligible: 'puede presentarse', foot: (d: string) => `Candidaturas declaradas al ${d}`, dem: 'D', rep: 'R' },
+} as const;
+
+/** Gouverneurs 2027 : trois États, date, sortant, candidatures déclarées. */
+function governors2027Card(fmt: Format, { key, lang, latest }: { key: string; lang: Lang; latest: any }): Node {
+  const t = G27_T[lang];
+  const el = SHARE_ELECTIONS[key];
+  const big = fmt !== 'wide';
+  const cols = fmt === 'wide' ? 3 : 1;
+  const inner = SIZE[fmt].w - (fmt === 'wide' ? 68 : 88);
+  const cellW = Math.floor((inner - cols * 18) / cols);
+  const color = (p: string | null) => (p === 'us_dem' ? '#1f77d0' : p === 'us_rep' ? '#c62828' : INK_3);
+  const cells = latest.races.map((r: any) => h('div', { flexDirection: 'column', width: cellW, flexShrink: 0, marginRight: 18, marginBottom: big ? 26 : 0 },
+    h('div', { fontSize: big ? 34 : 26, fontWeight: 700 }, r.name[lang]),
+    h('div', { fontSize: big ? 20 : 15, fontWeight: 600, color: INK_3, marginBottom: 8 }, longDate(r.election_date, lang)),
+    h('div', { fontSize: big ? 19 : 14, color: INK_2, borderBottom: `1px solid ${RULE}`, paddingBottom: 6, marginBottom: 6 },
+      `${t.gov} : ${r.incumbent.name} (${r.incumbent.status === 'term_limited' ? t.limited : t.eligible})`.replace(' : ', lang === 'fr' ? ' : ' : ': ')),
+    ...r.candidates.filter((c: any) => c.status !== 'withdrawn').slice(0, big ? 6 : 5).map((c: any) => h('div', { alignItems: 'center', fontSize: big ? 24 : 17, fontWeight: 600, padding: '2px 0' },
+      h('div', { width: 10, height: 10, backgroundColor: color(c.party), marginRight: 8 }), c.name))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { fontSize: big ? 50 : 34, fontWeight: 700, lineHeight: 1.05, marginBottom: big ? 24 : 12 }, el.question[lang]),
+    h('div', { flexDirection: 'row', flexWrap: 'wrap' }, ...cells));
+  return frame(fmt, lang, el.name[lang], '', body, t.foot(longDate(latest.meta.run_date, lang)));
+}
+
+// ------------------------------------------------------------------ province espagnole
+
+export interface ProvinceCardInput {
+  name: string;
+  seats: number;
+  rows: { label: string; color: string; seats: number; vote: number; pOne: number; s2023: number; head?: string }[];
+  runDate: string;
+}
+
+const PROV_T = {
+  fr: { title: 'Élections générales en Espagne', when: '29 novembre 2026', seats: (n: number) => `${n} siège${n > 1 ? 's' : ''} au Congrès`, col: ['Parti', 'Voix', 'Sièges', 'Au moins 1', '2023'], head: 'Tête de liste', foot: (d: string) => `Projection du ${d} · règle D’Hondt, seuil de 3 %` },
+  en: { title: 'Spanish general election', when: 'November 29, 2026', seats: (n: number) => `${n} seat${n > 1 ? 's' : ''} in Congress`, col: ['Party', 'Vote', 'Seats', 'At least 1', '2023'], head: 'Top of list', foot: (d: string) => `Forecast of ${d} · D’Hondt rule, 3% threshold` },
+  es: { title: 'Elecciones generales en España', when: '29 de noviembre de 2026', seats: (n: number) => `${n} escaño${n > 1 ? 's' : ''} en el Congreso`, col: ['Partido', 'Voto', 'Escaños', 'Al menos 1', '2023'], head: 'Cabeza de lista', foot: (d: string) => `Proyección del ${d} · ley D’Hondt, umbral del 3 %` },
+} as const;
+
+/** Une circonscription espagnole : qui prend les sièges, et avec quelle assurance. */
+export function provinceCard(fmt: Format, lang: Lang, d: ProvinceCardInput): Node {
+  const t = PROV_T[lang];
+  const big = fmt !== 'wide';
+  const dec = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const rows = d.rows.slice(0, fmt === 'story' ? 8 : big ? 6 : 4);
+  const { w } = SIZE[fmt];
+  const inner = w - (fmt === 'wide' ? 68 : 88);
+  const nameW = inner - 120 - 110 - 150 - 90;
+  const cell = (wd: number, txt: string, st: Record<string, unknown> = {}) => h('div', { width: wd, flexShrink: 0, justifyContent: 'flex-end', ...st }, txt);
+  const head = h('div', { alignItems: 'center', borderBottom: `1px solid ${INK}`, paddingBottom: 6, fontSize: 15, fontWeight: 600, color: INK_3 },
+    h('div', { width: nameW, flexShrink: 0, paddingLeft: 22 }, t.col[0]), cell(120, t.col[1]), cell(110, t.col[2]), cell(150, t.col[3]), cell(90, t.col[4]));
+  const row = (r: ProvinceCardInput['rows'][number]) => h('div', { alignItems: 'center', borderBottom: `1px solid ${RULE}`, padding: fmt === 'story' ? '16px 0' : big ? '11px 0' : '6px 0' },
+    h('div', { width: nameW, flexShrink: 0, alignItems: 'center' },
+      h('div', { width: 8, height: big ? 44 : 34, backgroundColor: r.color, marginRight: 14, flexShrink: 0 }),
+      h('div', { flexDirection: 'column', flexShrink: 1 },
+        h('div', { fontSize: big ? 28 : 24, fontWeight: 700, lineHeight: 1.05 }, r.label),
+        ...(r.head && big ? [h('div', { fontSize: 17, fontWeight: 600, color: INK_3 }, `${t.head} : ${r.head}`.replace(' : ', lang === 'fr' ? ' : ' : ': '))] : []))),
+    cell(120, lang === 'en' ? `${dec(r.vote)}%` : `${dec(r.vote)} %`, { fontSize: big ? 24 : 21, fontWeight: 600, color: INK_2 }),
+    cell(110, String(r.seats), { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 56 : 44, lineHeight: 1, color: r.seats > 0 ? r.color : INK_3 }),
+    cell(150, pct(r.pOne, lang), { fontSize: big ? 26 : 22, fontWeight: 700 }),
+    cell(90, String(r.s2023), { fontSize: big ? 22 : 19, fontWeight: 600, color: INK_3 }));
+  // Hémicycle simplifié : un carré par siège, dans l'ordre des partis.
+  const squares: Node[] = [];
+  for (const r of d.rows) for (let i = 0; i < r.seats; i++) squares.push(h('div', { width: big ? 34 : 26, height: big ? 34 : 26, backgroundColor: r.color, marginRight: 6, marginBottom: 6 }));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: big ? 18 : 8 },
+      h('div', { flexDirection: 'column' },
+        h('div', { fontSize: big ? 64 : 46, fontWeight: 700, lineHeight: 1 }, d.name),
+        h('div', { fontSize: big ? 24 : 19, fontWeight: 600, color: INK_2, marginTop: 4 }, t.seats(d.seats))),
+      h('div', { flexWrap: 'wrap', width: big ? 360 : 330, justifyContent: 'flex-end' }, ...squares)),
+    head, ...rows.map(row));
+  return frame(fmt, lang, t.title, t.when, body, t.foot(longDate(d.runDate, lang)));
 }
 
 // ------------------------------------------------------------------ présidentielle française
@@ -382,6 +662,61 @@ export function faceOffCard(fmt: Format, { key, lang, latest }: { key: string; l
     ...(f && f.other >= 0.02 ? [row(t.other, VIDE, f.other, null)] : []));
   const foot = f ? t.foot(f.nCastings, longDate(latest.meta.run_date, lang)) : `${T[lang].asOf} ${longDate(latest.meta.run_date, lang)}`;
   return frame(fmt, lang, el.name[lang], el.when[lang], body, foot);
+}
+
+// ------------------------------------------------------------------ candidat (présidentielle française)
+
+export interface CandidateCardInput {
+  name: string;
+  party: string;          // « Droite (NE) »
+  status: string;         // « Candidature déclarée »
+  color: string;
+  bestMean: number | null;
+  nScenarios: number;
+  pTop2: number | null;
+  duels: { opponent: string; own: number; opp: number }[];
+  runDate: string;
+}
+
+const CAND_T = {
+  fr: { title: 'Présidentielle française 2027', when: '18 avril 2027', first: 'Premier tour, meilleure hypothèse', range: (n: number) => n === 0 ? 'Aucune hypothèse actuellement modélisée' : n > 1 ? `Testé dans ${n} hypothèses de candidatures` : 'Testé dans une hypothèse de candidatures', top2: 'Chances d’accéder au second tour', duels: 'Duels de second tour', vs: 'contre', none: 'Aucune estimation de second tour disponible', foot: (d: string) => `Projection du ${d}` },
+  en: { title: '2027 French presidential election', when: 'April 18, 2027', first: 'First round, best lineup', range: (n: number) => n === 0 ? 'No currently modelled lineup' : n > 1 ? `Tested in ${n} candidate lineups` : 'Tested in one candidate lineup', top2: 'Chance of making the runoff', duels: 'Runoff matchups', vs: 'vs', none: 'No runoff estimate available', foot: (d: string) => `Forecast of ${d}` },
+  es: { title: 'Presidencial francesa 2027', when: '18 de abril de 2027', first: 'Primera vuelta, mejor hipótesis', range: (n: number) => n === 0 ? 'Ninguna combinación modelizada actualmente' : n > 1 ? `Probado en ${n} combinaciones de candidatos` : 'Probado en una combinación de candidatos', top2: 'Probabilidad de pasar a la segunda vuelta', duels: 'Duelos de segunda vuelta', vs: 'contra', none: 'No hay estimación de segunda vuelta disponible', foot: (d: string) => `Proyección del ${d}` },
+} as const;
+
+/** Fiche d'un candidat : son niveau, ses chances de second tour, ses duels. */
+export function candidateCard(fmt: Format, lang: Lang, d: CandidateCardInput): Node {
+  const t = CAND_T[lang];
+  const big = fmt !== 'wide';
+  const dec = (v: number) => (lang === 'en' ? v.toFixed(1) : v.toFixed(1).replace('.', ','));
+  const p = (v: number) => (lang === 'en' ? `${dec(v)}%` : `${dec(v)} %`);
+  const stat = (label: string, value: string, sub?: string) => h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, marginRight: 24 },
+    h('div', { fontSize: big ? 22 : 17, fontWeight: 600, color: INK_3 }, label),
+    h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 110 : 78, lineHeight: 1, color: d.color }, value),
+    ...(sub ? [h('div', { fontSize: big ? 20 : 16, fontWeight: 600, color: INK_2 }, sub)] : []));
+  const duels = d.duels.slice(0, big ? 4 : 3);
+  const duelRow = (x: { opponent: string; own: number; opp: number }) => {
+    const share = (x.own / (x.own + x.opp || 100)) * 100;
+    const H = big ? 24 : 20;
+    const W = big ? 400 : 500;
+    return h('div', { alignItems: 'center', padding: big ? '14px 0' : '5px 0', borderBottom: `1px solid ${RULE}` },
+      h('div', { width: big ? 430 : 470, flexShrink: 0, fontSize: big ? 26 : 21, fontWeight: 700 }, `${t.vs} ${x.opponent}`),
+      h('div', { width: W, flexShrink: 0, height: H, backgroundColor: PAPER_2 },
+        h('div', { width: Math.round((share / 100) * W), height: H, backgroundColor: x.own >= x.opp ? d.color : tint(d.color, 0.45) })),
+      h('div', { width: 150, flexShrink: 0, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 40 : 32, lineHeight: 1 }, `${Math.round(x.own)}–${Math.round(x.opp)}`));
+  };
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center' },
+    h('div', { alignItems: 'center', marginBottom: big ? 8 : 2 },
+      h('div', { width: 12, height: big ? 74 : 54, backgroundColor: d.color, marginRight: 16 }),
+      h('div', { flexDirection: 'column' },
+        h('div', { fontSize: big ? 66 : 48, fontWeight: 700, lineHeight: 1 }, d.name),
+        h('div', { fontSize: big ? 24 : 19, fontWeight: 600, color: INK_3, marginTop: 4 }, `${d.party} · ${d.status}`))),
+    h('div', { marginTop: big ? 30 : 14, marginBottom: big ? 30 : 12 },
+      stat(t.first, d.bestMean == null ? '—' : p(d.bestMean), t.range(d.nScenarios)),
+      stat(t.top2, d.pTop2 == null ? '—' : pct(d.pTop2, lang))),
+    h('div', { fontSize: big ? 20 : 15, fontWeight: 600, color: INK_3, borderBottom: `1px solid ${INK}`, paddingBottom: 6 }, t.duels),
+    ...(duels.length ? duels.map(duelRow) : [h('div', { fontSize: big ? 24 : 19, color: INK_2, paddingTop: 10 }, t.none)]));
+  return frame(fmt, lang, t.title, t.when, body, t.foot(longDate(d.runDate, lang)));
 }
 
 // ------------------------------------------------------------------ graphique des sondages
@@ -494,13 +829,91 @@ function scenarioLine(doc: SimDoc, sim: string, lang: Lang): string {
   return out.join(' ; ');
 }
 
-export function scenarioCard(fmt: Format, { key, lang, doc, geo, sim }: { key: string; lang: Lang; doc: SimDoc; geo: GeoDoc; sim: string }): Node {
+export interface ScenarioDataRow {
+  label: string;
+  color: string;
+  value: string;
+  detail?: string;
+}
+
+interface ScenarioChamber {
+  total: number;
+  majority: number;
+  seats: { color: string; count: number }[];
+}
+
+export interface ScenarioDataCardInput {
+  title: string;
+  label: string;
+  when?: string;
+  note: string;
+  groups: { heading?: string; rows: ScenarioDataRow[] }[];
+  highlights?: string[];
+  chamber?: ScenarioChamber;
+}
+
+function scenarioSeatBar(lang: Lang, width: number, chamber: ScenarioChamber): Node {
+  const marker = (chamber.majority / chamber.total) * width;
+  return h('div', { flexDirection: 'column', width, marginBottom: 14 },
+    h('div', { position: 'relative', width, height: 23, backgroundColor: PAPER_2 },
+      ...chamber.seats.filter((p) => p.count > 0).map((p) => h('div', {
+        width: width * p.count / chamber.total, height: 23, backgroundColor: p.color,
+      })),
+      h('div', { position: 'absolute', left: marker - 1, top: -4, width: 2, height: 31, backgroundColor: INK })),
+    h('div', { justifyContent: 'flex-end', marginTop: 7, fontSize: 16, fontWeight: 600, color: INK_3 },
+      T[lang].majority(chamber.majority)));
+}
+
+export function scenarioDataCard(fmt: Format, lang: Lang, data: ScenarioDataCardInput): Node {
+  const wide = fmt === 'wide';
+  const story = fmt === 'story';
+  const inner = SIZE[fmt].w - (wide ? 68 : 88);
+  const groups = data.groups.flatMap((group) => {
+    if (data.groups.length !== 1 || group.rows.length <= 8 || story) return [group];
+    const split = Math.ceil(group.rows.length / 2);
+    return [{ ...group, rows: group.rows.slice(0, split) }, { ...group, rows: group.rows.slice(split) }];
+  });
+  const stacked = story || groups.length === 1;
+  const col = stacked ? inner : (inner - 24) / 2;
+  const rowHeight = wide ? Math.min(36, Math.floor(340 / Math.max(1, ...groups.map((g) => g.rows.length)))) : story ? 67 : 57;
+  const table = (group: ScenarioDataCardInput['groups'][number]) => h('div', { flexDirection: 'column', width: col, marginBottom: story ? 32 : 0 },
+    ...(group.heading ? [h('div', { fontSize: wide ? 18 : 25, color: INK_3, fontWeight: 700, marginBottom: 6 }, group.heading)] : []),
+    ...group.rows.map((row) => h('div', { height: rowHeight, alignItems: 'center', borderBottom: `1px solid ${RULE}` },
+      h('div', { width: 7, height: wide ? 20 : 30, flexShrink: 0, backgroundColor: row.color, marginRight: 11 }),
+      h('div', { flexGrow: 1, fontSize: wide ? 20 : 30, fontWeight: 700, lineHeight: 1.04 }, row.label),
+      ...(row.detail ? [h('div', { flexShrink: 0, marginLeft: 10, color: INK_3, fontSize: wide ? 17 : 24 }, row.detail)] : []),
+      h('div', { flexShrink: 0, marginLeft: 13, fontSize: wide ? 28 : 40, fontWeight: 700, fontFamily: 'Barlow Condensed' }, row.value))));
+  const body = h('div', { flexGrow: 1, flexDirection: 'column', justifyContent: wide ? 'flex-start' : 'center' },
+    h('div', { fontSize: wide ? 21 : 33, fontWeight: 700, marginBottom: 14 }, data.label),
+    ...(data.chamber ? [scenarioSeatBar(lang, inner, data.chamber)] : []),
+    ...((data.highlights?.length ?? 0) > 0 ? [h('div', { flexDirection: story ? 'column' : 'row', flexWrap: 'wrap', gap: wide ? 8 : 12, marginBottom: 12 },
+      ...data.highlights!.map((text) => h('div', { backgroundColor: PAPER_2, padding: wide ? '5px 9px' : '8px 12px', fontSize: wide ? 16 : 23, fontWeight: 600 }, text)))] : []),
+    h('div', { flexDirection: stacked ? 'column' : 'row', justifyContent: 'space-between' }, ...groups.map(table)));
+  return frame(fmt, lang, data.title, data.when ?? '', body, data.note);
+}
+
+export function scenarioCard(fmt: Format, { key, lang, doc, geo, sim }: { key: string; lang: Lang; doc: SimDoc; geo?: GeoDoc; sim: string }): Node {
   const el = SHARE_ELECTIONS[key];
   const s = SCEN[lang];
   const { w, h: H } = SIZE[fmt];
   const pad = fmt === 'wide' ? 34 : 44;
   const inner = w - pad * 2;
   const [nat, reg] = decodeState(sim, doc);
+  const seats = simulate(doc, nat, reg);
+  const leading = doc.parties.filter((p) => seats[p.code] > 0).sort((a, b) => seats[b.code] - seats[a.code]);
+  const chamber = {
+    total: doc.meta.total_seats,
+    majority: doc.meta.majority_threshold,
+    seats: leading.map((p) => ({ color: p.color, count: seats[p.code] })),
+  };
+  const label = { fr: 'Sièges estimés', en: 'Estimated seats', es: 'Escaños estimados' }[lang];
+  const number = (n: number) => nf(n, lang).replace(/[  ]/g, ' ');
+  const line = scenarioLine(doc, sim, lang);
+  if (!geo) return scenarioDataCard(fmt, lang, {
+    title: el.name[lang], label: s.title, when: el.when[lang], note: s.base, chamber,
+    highlights: line ? [line] : [],
+    groups: [{ heading: label, rows: leading.map((p) => ({ label: simPartyLabel(p, lang), color: p.color, value: number(seats[p.code]) })) }],
+  });
   const states = simulateRidings(doc, nat, reg, lang);
   const color: Record<string, string> = Object.fromEntries(doc.parties.map((p) => [p.code, p.color]));
   const byId = new Map(states.map((r) => [String(r.id).padStart(5, '0'), r]));
@@ -508,12 +921,15 @@ export function scenarioCard(fmt: Format, { key, lang, doc, geo, sim }: { key: s
   const tier = (m: number) => (m >= 8 ? 1 : m >= 3 ? 0.7 : 0.5);
   const fill = (id: string) => { const r = byId.get(id); return r ? fillFor(color[r.winner], tier(r.margin)) : VIDE; };
   const changed = (id: string) => !!byId.get(id)?.changed;
-  const parties = doc.parties.map((p) => ({ party: p.code, label_fr: p.label_fr, label_en: p.label_en, color: p.color }));
-  const ridings = states.map((r) => ({ winner: r.winner, p: tier(r.margin) }));
-  const top = seatBar(lang, inner, ridings, parties, doc.meta.majority_threshold, s.flip, fmt !== 'wide', [s.clear, s.thin, s.toss]);
-  const line = scenarioLine(doc, sim, lang);
+  const top = h('div', { flexDirection: 'column' },
+    h('div', { fontSize: 16, fontWeight: 700, color: INK_3 }, label),
+    h('div', { justifyContent: 'space-between', marginBottom: 9 }, ...leading.slice(0, 4).map((p) =>
+      h('div', { alignItems: 'baseline', gap: 8, color: p.color },
+        h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: fmt === 'wide' ? 38 : 46 }, number(seats[p.code])),
+        h('div', { fontWeight: 700, fontSize: fmt === 'wide' ? 19 : 23 }, simPartyLabel(p, lang))))),
+    scenarioSeatBar(lang, inner, chamber));
   const [, , GW, GH] = geo.viewBox;
-  const boxH = H - pad * 2 - 60 - (fmt !== 'wide' ? 150 : 128) - 100;
+  const boxH = H - pad * 2 - 60 - (fmt !== 'wide' ? 172 : 144) - 100;
   const k = Math.min(inner / GW, boxH / GH);
   const mw = Math.round(GW * k);
   const mh = Math.round(GH * k);
@@ -524,12 +940,14 @@ export function scenarioCard(fmt: Format, { key, lang, doc, geo, sim }: { key: s
   // La légende du scénario parle d'écart, pas de probabilité.
   const legendTop = h('div', { flexDirection: 'column' },
     top,
-    h('div', { marginTop: 8, fontSize: 17, fontWeight: 700, color: INK_2 }, line));
+    h('div', { fontSize: 15, fontWeight: 600, color: INK_3 },
+      legend(lang, leading.slice(0, 2).map((p) => p.color), s.flip, false, [s.clear, s.thin, s.toss])),
+    ...(line ? [h('div', { marginTop: 6, fontSize: 16, fontWeight: 700, color: INK_2 }, line)] : []));
   const body = h('div', { flexDirection: 'column', flexGrow: 1 },
     legendTop,
     h('div', { flexGrow: 1, justifyContent: 'center', alignItems: fmt === 'story' ? 'flex-start' : 'center', marginTop: 10 },
       fmt === 'story'
-        ? storyMap(geo, fill, changed, inner, H - pad * 2 - 60 - 150 - 120, lang)
+        ? storyMap(geo, fill, changed, inner, H - pad * 2 - 60 - 172 - 120, lang)
         : h('div', { position: 'relative', width: mw, height: mh },
           img(svgUri(mapSvg(geo, fill, changed)), mw, mh, { position: 'absolute', left: 0, top: 0 }),
           ...titres)));
@@ -647,4 +1065,277 @@ export function pollCard(fmt: Format, lang: Lang, d: PollCardInput): Node {
   const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: big ? 'center' : 'flex-start', paddingTop: big ? 0 : 4 },
     intro, head, ...rows);
   return frame(fmt, lang, d.title, d.voteDay ? longDate(d.voteDay, lang) : '', body, d.foot);
+}
+
+// ------------------------------------------------------------------ vote anticipé US
+
+export interface EarlyVoteCardInput {
+  title: string;      // « Vote anticipé des élections de mi-mandat »
+  heading: string;    // titre du graphique
+  rows: { label: string; note: string; a: number; b: number; group: number }[];
+  groups: string[];   // intitulés des groupes (gagnés par Trump, par Harris)
+  legendA: string;    // « 2024, même date »
+  legendB: string;    // « 2026 »
+  left: string;       // « plus républicain »
+  right: string;      // « plus démocrate »
+  ticks: { v: number; label: string }[];
+  voteDay: string;    // ISO
+  foot: string;
+  dem: string;        // couleurs des partis
+  rep: string;
+}
+
+/** Écart D − R des votants anticipés, 2024 puis 2026 au même stade, un État par
+ *  ligne : un anneau pour 2024, un point à la couleur du parti en tête pour 2026,
+ *  reliés par un trait. Même lecture que le graphique de la page. */
+export function earlyVoteCard(fmt: Format, lang: Lang, d: EarlyVoteCardInput): Node {
+  const { w } = SIZE[fmt];
+  const pad = fmt === 'wide' ? 34 : 44;
+  const inner = w - pad * 2;
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const vals = d.rows.flatMap((r) => [r.a, r.b]);
+  const lo = Math.floor((Math.min(0, ...vals) - 2) / 10) * 10;
+  const hi = Math.ceil((Math.max(0, ...vals) + 2) / 10) * 10;
+  const labelW = big ? 300 : 270;
+  const trackW = inner - labelW - 10;
+  const X = (v: number) => ((v - lo) / (hi - lo)) * trackW;
+  const rowH = story ? 108 : big ? 52 : 26;
+  const dot = story ? 32 : big ? 22 : 14;
+  const lab = story ? 38 : big ? 26 : 18;
+  const sub = story ? 26 : big ? 18 : 14;
+  const track = (children: Node[], height: number) => h('div', { position: 'relative', width: trackW, height }, ...children);
+  const zero = (height: number) => h('div', { position: 'absolute', left: X(0), top: 0, width: 1, height, backgroundColor: INK_3 });
+  const out: Node[] = [];
+  d.groups.forEach((g, gi) => {
+    const rows = d.rows.filter((r) => r.group === gi);
+    if (!rows.length) return;
+    out.push(h('div', { borderBottom: `1px solid ${INK}`, paddingBottom: 4, marginTop: gi ? (big ? 18 : 8) : 0, fontSize: big ? 19 : 14, fontWeight: 600, color: INK_3 }, g));
+    for (const r of rows) {
+      const [x0, x1] = [X(r.a), X(r.b)].sort((p, q) => p - q);
+      const c = r.b >= 0 ? d.dem : d.rep;
+      out.push(h('div', { alignItems: 'center', height: rowH, borderBottom: `1px solid ${RULE}` },
+        // Grands formats : la marge de 2024 sous le nom, pour les noms longs.
+        h('div', { width: labelW, flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'baseline', paddingRight: 10 },
+          h('div', { fontSize: lab, fontWeight: 700, lineHeight: 1.1 }, r.label),
+          h('div', { fontSize: sub, fontWeight: 500, color: INK_3, marginLeft: big ? 0 : 8, marginTop: big ? 2 : 0 }, r.note)),
+        track([
+          zero(rowH),
+          h('div', { position: 'absolute', left: x0, top: rowH / 2 - 2, width: Math.max(1, x1 - x0), height: 4, backgroundColor: RULE }),
+          h('div', { position: 'absolute', left: X(r.a) - dot / 2, top: rowH / 2 - dot / 2, width: dot, height: dot, borderRadius: dot, border: `3px solid ${INK_3}`, backgroundColor: PAPER }),
+          h('div', { position: 'absolute', left: X(r.b) - dot / 2, top: rowH / 2 - dot / 2, width: dot, height: dot, borderRadius: dot, backgroundColor: c, border: `2px solid ${PAPER}` }),
+        ], rowH)));
+    }
+  });
+  const axis = h('div', { marginTop: 6 },
+    h('div', { width: labelW }),
+    track(d.ticks.filter((t) => t.v >= lo && t.v <= hi).map((t) =>
+      h('div', { position: 'absolute', left: X(t.v) - 40, width: 80, justifyContent: 'center', fontSize: sub, fontWeight: 600, color: INK_3 }, t.label)), sub + 6));
+  const sides = h('div', { marginTop: 2 },
+    h('div', { width: labelW }),
+    h('div', { width: trackW, justifyContent: 'space-between', fontSize: sub, fontWeight: 600, color: INK_2 },
+      h('div', {}, d.left), h('div', {}, d.right)));
+  const legend = h('div', { alignItems: 'center', marginTop: big ? 14 : 6, marginBottom: big ? 18 : 8, fontSize: sub + 2, fontWeight: 600, color: INK_2 },
+    h('div', { width: dot, height: dot, borderRadius: dot, border: `3px solid ${INK_3}`, marginRight: 8 }), h('div', { marginRight: 24 }, d.legendA),
+    h('div', { width: dot, height: dot, borderRadius: dot, backgroundColor: d.dem, marginRight: 4 }),
+    h('div', { width: dot, height: dot, borderRadius: dot, backgroundColor: d.rep, marginRight: 8 }), h('div', {}, d.legendB));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: big ? 'center' : 'flex-start' },
+    h('div', { fontSize: story ? 52 : big ? 40 : 24, fontWeight: 700, lineHeight: 1.1 }, d.heading),
+    legend, ...out, axis, sides);
+  return frame(fmt, lang, d.title, longDate(d.voteDay, lang), body, d.foot);
+}
+
+// ------------------------------------------------------------------ soirée électorale
+
+/**
+ * L'état d'une chambre le soir du vote (mi-mandat américaines) : la réponse en
+ * une phrase, la jauge de majorité (acquis, en tête, non attribués) et la carte
+ * coloriée par appel ou meneur. Les chiffres viennent tous de live.json, déjà
+ * réduits par l'îlot (src/islands/usLive.ts) : cette fonction ne calcule rien.
+ * Dessinée dans le navigateur du lecteur (render-client), comme le scénario.
+ */
+export interface LiveChamberCardInput {
+  title: string;
+  when: string;
+  answer: string;
+  seats: number;
+  majorityLabel: string;
+  /** Dans l'ordre de la jauge, démocrates à gauche. */
+  parties: { label: string; color: string; secured: number; leading: number }[];
+  unassigned: number;
+  legend: { secured: string; leading: string; unassigned: string; hatched: string };
+  /** Couleur de remplissage par clé de geomap.json ; hachures pour « pas de chiffres lisibles ». */
+  fills: Record<string, string>;
+  hatched: string[];
+  foot: string;
+}
+
+export function liveChamberCard(fmt: Format, d: LiveChamberCardInput, geo: GeoDoc | null, lang: Lang): Node {
+  const { w, h: H } = SIZE[fmt];
+  const pad = fmt === 'wide' ? 34 : 44;
+  const inner = w - pad * 2;
+  const total = Math.max(d.seats, 1);
+  const segs: { n: number; color: string }[] = [];
+  const left = d.parties.slice(0, -1);
+  const right = d.parties.at(-1);
+  for (const p of left) segs.push({ n: p.secured, color: p.color }, { n: p.leading, color: tint(p.color, 0.45) });
+  segs.push({ n: d.unassigned, color: VIDE });
+  if (right) segs.push({ n: right.leading, color: tint(right.color, 0.45) }, { n: right.secured, color: right.color });
+  const big = fmt === 'wide' ? 58 : 72;
+  const ends = [d.parties[0], right].filter(Boolean) as LiveChamberCardInput['parties'];
+  const head = h('div', { justifyContent: 'space-between', alignItems: 'baseline', width: inner },
+    ...ends.map((p, i) => h('div', { alignItems: 'baseline', flexDirection: i === 1 ? 'row-reverse' : 'row' },
+      h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big, lineHeight: 1, color: p.color }, String(p.secured + p.leading)),
+      h('div', { flexDirection: 'column', margin: i === 1 ? '0 12px 0 0' : '0 0 0 12px', alignItems: i === 1 ? 'flex-end' : 'flex-start' },
+        h('div', { fontSize: fmt === 'wide' ? 22 : 26, fontWeight: 700, color: p.color }, p.label),
+        h('div', { fontSize: fmt === 'wide' ? 15 : 18, fontWeight: 600, color: INK_3 }, `${p.secured} ${d.legend.secured} · ${p.leading} ${d.legend.leading}`)))));
+  const bar = h('div', { position: 'relative', width: inner, height: 30, marginTop: 8, backgroundColor: VIDE },
+    ...segs.filter((s) => s.n > 0).map((s) => h('div', { width: (s.n / total) * inner, height: 30, backgroundColor: s.color })),
+    h('div', { position: 'absolute', left: inner / 2 - 1, top: -6, width: 2, height: 42, backgroundColor: INK }));
+  const under = h('div', { justifyContent: 'space-between', marginTop: 8, fontSize: fmt === 'wide' ? 15 : 18, fontWeight: 600, color: INK_3, width: inner },
+    h('div', {}, `${d.unassigned} ${d.legend.unassigned}`),
+    h('div', { color: INK_2 }, d.majorityLabel));
+  const answer = h('div', { fontSize: fmt === 'wide' ? 25 : 32, fontWeight: 700, lineHeight: 1.2, marginBottom: 12, color: INK }, d.answer);
+
+  let map: Node | null = null;
+  if (geo) {
+    const hatched = new Set(d.hatched);
+    const fill = (id: string) => d.fills[id] ?? PAPER_2;
+    const changed = (id: string) => hatched.has(id);
+    const [, , GW, GH] = geo.viewBox;
+    const topH = fmt === 'wide' ? 205 : 260;
+    const boxH = H - pad * 2 - 60 - topH - 70;
+    if (fmt === 'wide') {
+      const k = Math.min(inner / GW, boxH / GH);
+      const mw = Math.round(GW * k); const mh = Math.round(GH * k);
+      map = h('div', { position: 'relative', width: mw, height: mh },
+        img(svgUri(mapSvg(geo, fill, changed)), mw, mh, { position: 'absolute', left: 0, top: 0 }),
+        ...geo.panels.filter((p: any) => !p.main).map((p: any) => h('div', {
+          position: 'absolute', left: p.x * k + 3, top: p.y * k + 2, padding: '1px 4px', backgroundColor: 'rgba(255,255,255,.88)',
+          fontSize: 12, fontWeight: 700, color: INK,
+        }, lang === 'en' ? p.title_en : lang === 'es' ? p.title_es : p.title_fr)));
+    } else {
+      map = storyMap(geo, fill, changed, inner, boxH, lang);
+    }
+  }
+  const body = h('div', { flexDirection: 'column', flexGrow: 1 },
+    answer, head, bar, under,
+    ...(map ? [h('div', { flexGrow: 1, justifyContent: 'center', alignItems: fmt === 'story' ? 'flex-start' : 'center', marginTop: 12 }, map)] : []),
+    ...(d.hatched.length ? [h('div', { fontSize: fmt === 'wide' ? 13 : 16, fontWeight: 600, color: INK_3, marginTop: 6 }, d.legend.hatched)] : []));
+  return frame(fmt, lang, d.title, d.when, body, d.foot);
+}
+
+// ------------------------------------------------------------------ série de partielles
+
+export interface SlateCardInput {
+  title: string;      // « Partielles fédérales »
+  heading: string;    // « Six sièges votent le 7 décembre »
+  rows: { name: string; where: string; fav: string; color: string; p: string }[];
+  thFav: string;      // « Favori »
+  thP: string;        // « Chances »
+  voteDay: string;    // ISO
+  foot: string;       // « Projection du 1er novembre 2026 »
+}
+
+/** Une ligne par circonscription : nom, province, pastille et nom du favori, chances.
+ *  Dessinée dans le navigateur au clic, comme les fiches. */
+export function slateCard(fmt: Format, lang: Lang, d: SlateCardInput): Node {
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const n = d.rows.length;
+  const rowPad = story ? 34 : big ? 18 : n > 6 ? 5 : 9;
+  const nameF = story ? 42 : big ? 34 : 25;
+  const subF = story ? 26 : big ? 21 : 15;
+  const valF = story ? 64 : big ? 50 : 34;
+  const head = h('div', { borderBottom: `1px solid ${INK}`, paddingBottom: 6, fontSize: big ? 18 : 15, fontWeight: 600, color: INK_3, justifyContent: 'space-between' },
+    h('div', {}, ''), h('div', { alignItems: 'center' }, h('div', { width: big ? 300 : 230 }, d.thFav), h('div', { width: big ? 170 : 120, justifyContent: 'flex-end' }, d.thP)));
+  const rows = d.rows.map((r) => h('div', { alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${RULE}`, padding: `${rowPad}px 0` },
+    h('div', { flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'baseline', flexShrink: 1, paddingRight: 12 },
+      h('div', { fontSize: nameF, fontWeight: 700, lineHeight: 1.1 }, r.name),
+      h('div', { fontSize: subF, fontWeight: 500, color: INK_3, marginLeft: big ? 0 : 10, marginTop: big ? 4 : 0 }, r.where)),
+    h('div', { alignItems: 'center', flexShrink: 0 },
+      h('div', { width: big ? 300 : 230, alignItems: 'center', fontSize: subF + 4, fontWeight: 700 },
+        h('div', { width: 10, height: big ? 34 : 24, backgroundColor: r.color, marginRight: 12 }), r.fav),
+      h('div', { width: big ? 170 : 120, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: valF, lineHeight: 1 }, r.p))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: big ? 'center' : 'flex-start' },
+    h('div', { fontSize: story ? 64 : big ? 52 : 34, fontWeight: 700, lineHeight: 1.08, marginBottom: story ? 50 : big ? 30 : 12 }, d.heading),
+    head, ...rows);
+  return frame(fmt, lang, d.title, longDate(d.voteDay, lang), body, d.foot);
+}
+
+// ------------------------------------------------------------------ mi-mandat : trois chiffres
+
+export interface TrioCardInput {
+  title: string;      // « Mi-mandat 2026 : nos trois chiffres »
+  rows: { label: string; value: string; line: string }[];
+  voteDay: string;    // ISO
+  foot: string;       // « Projection finale du 3 novembre 2026 · 200 000 simulations »
+  color: string;      // couleur du parti favori
+}
+
+/** Une ligne par chambre : nom, probabilité en très grand, phrase d'appui. Fabriquée au build. */
+export function trioCard(fmt: Format, lang: Lang, d: TrioCardInput): Node {
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const labelF = story ? 50 : big ? 40 : 30;
+  const lineF = story ? 30 : big ? 24 : 19;
+  const valF = story ? 150 : big ? 110 : 96;
+  // L'espace insécable manque à Barlow Condensed : espace simple dans les chiffres.
+  const rows = d.rows.map((r) => h('div', { alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${RULE}`, padding: story ? '40px 0' : big ? '22px 0' : '14px 0' },
+    h('div', { flexDirection: 'column', flexShrink: 1, paddingRight: 16 },
+      h('div', { fontSize: labelF, fontWeight: 700, lineHeight: 1.05 }, r.label),
+      h('div', { fontSize: lineF, fontWeight: 500, color: INK_3, marginTop: 4 }, r.line)),
+    h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: valF, lineHeight: 1, color: d.color, flexShrink: 0 }, r.value.replace(/ /g, ' '))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: 'center' }, ...rows);
+  return frame(fmt, lang, d.title, longDate(d.voteDay, lang), body, d.foot);
+}
+
+// ------------------------------------------------------------------ appel Fastest Call
+
+export interface CallCardInput {
+  title: string;      // « Fastest Call · Mi-mandat 2026 »
+  race: string;       // « Sénat · Géorgie »
+  party: string;      // « Démocrates »
+  candidate: string | null;
+  color: string;
+  verdict: string;    // « remporte la course »
+  when: string;       // « Appel Vote-Scope à 21 h 14, heure de l'Est »
+  foot: string;
+}
+
+/** Un appel : la course, le gagnant en grand, l'heure de l'appel. Dessiné dans le navigateur au clic. */
+export function callCard(fmt: Format, lang: Lang, d: CallCardInput): Node {
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: 'center' },
+    h('div', { fontSize: story ? 46 : big ? 38 : 30, fontWeight: 600, color: INK_3, marginBottom: 10 }, d.race),
+    h('div', { alignItems: 'center' },
+      h('div', { width: story ? 20 : 14, height: story ? 150 : big ? 120 : 96, backgroundColor: d.color, marginRight: 20 }),
+      h('div', { flexDirection: 'column' },
+        h('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: story ? 140 : big ? 110 : 88, lineHeight: 1, color: d.color }, d.candidate ?? d.party),
+        h('div', { fontSize: story ? 40 : big ? 32 : 26, fontWeight: 700, marginTop: 6 }, d.candidate ? `${d.party} · ${d.verdict}` : d.verdict))),
+    h('div', { fontSize: story ? 32 : big ? 26 : 21, fontWeight: 600, color: INK_2, marginTop: story ? 40 : 22 }, d.when));
+  return frame(fmt, lang, d.title, longDate('2026-11-03', lang), body, d.foot);
+}
+
+// ------------------------------------------------------------------ budget
+
+export interface BudgetCardInput {
+  title: string;      // « Budget fédéral 2026 »
+  heading: string;    // la réponse en une phrase, ou le profil (« Familles »)
+  rows: { label: string; value: string }[];
+  foot: string;       // « Déposé le 5 novembre 2026 »
+}
+
+/** La phrase, puis une ligne par chiffre. Noir sur blanc : un budget n'a pas de couleur de parti. */
+export function budgetCard(fmt: Format, lang: Lang, d: BudgetCardInput): Node {
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const rows = d.rows.map((r) => h('div', { alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${RULE}`, padding: story ? '34px 0' : big ? '20px 0' : '13px 0' },
+    h('div', { flexShrink: 1, paddingRight: 20, fontSize: story ? 42 : big ? 34 : 28, fontWeight: 600, lineHeight: 1.12 }, r.label),
+    h('div', { flexShrink: 0, fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: story ? 104 : big ? 78 : 60, lineHeight: 1 }, r.value.replace(/\u00a0/g, ' '))));
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: big ? 'center' : 'flex-start' },
+    h('div', { fontSize: story ? 70 : big ? 54 : 37, fontWeight: 700, lineHeight: 1.1, marginBottom: story ? 52 : big ? 30 : 16 }, d.heading),
+    ...rows);
+  return frame(fmt, lang, d.title, '', body, d.foot);
 }

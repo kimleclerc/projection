@@ -3,13 +3,12 @@ import EditorialLayout from '../../../layouts/EditorialLayout.astro';
 import RidingsCta from '../../../components/RidingsCta.astro';
 import NewsletterCta from '../../../components/NewsletterCta.astro';
 import ProjectionEngine from '../../../components/ProjectionEngine.astro';
-import KalshiBoard from '../../../components/KalshiBoard.astro';
-import ForecastCompareLinks from '../../../components/ForecastCompareLinks.astro';
-import RaceNarrative from '../../../components/RaceNarrative.astro';
+import MethodologyNote from '../../../components/MethodologyNote.astro';
 import { jurisdictions } from '../../../data/jurisdictions';
 import governorMeta from '../../../../web_data/us-governor/latest.json';
-import { raceEditorial } from '../../../data/raceEditorial';
 
+// Entre deux élections depuis le 1er déc. 2026 : projection des courses de
+// 2028 sur la base des derniers résultats (voir jurisdictions.ts).
 const j = jurisdictions.usGovernor;
 const canonical = 'https://vote-scope.com/fr/us/gouverneurs/';
 const alternates = {
@@ -31,7 +30,7 @@ const alternates = {
     {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: '2026 U.S. Governor Projection',
+      name: 'Projection des gouverneurs américains 2028',
       description: j.metaDescription.fr,
       url: canonical,
       dateModified: governorMeta.meta.run_date,
@@ -52,14 +51,50 @@ const alternates = {
     },
   ]}
 >
-  <ProjectionEngine jurisdiction={j} locale="fr"><Fragment slot="markets"><ForecastCompareLinks locale="fr" chamber="governor" /><KalshiBoard locale="fr" chamber="governor" /></Fragment><Fragment slot="narrative"><RaceNarrative locale="fr" {...raceEditorial.usGovernor.fr} /></Fragment></ProjectionEngine>
-
+  <ProjectionEngine jurisdiction={j} locale="fr" />
+  <MethodologyNote
+    title="Une projection sans sondage, pour l’instant"
+    body="Aucun sondage sur les courses de gouverneur de 2028 n’a encore été publié. D’ici les premiers, la projection part du dernier résultat de chaque État et du climat national mesuré par le vote à la Chambre du 3 novembre 2026, avec la large incertitude d’une course encore à deux ans."
+    bullets={[
+      "Neuf des onze États ont voté la dernière fois en 2024 ; le New Hampshire et le Vermont, où le mandat dure deux ans, ont voté le 3 novembre 2026. Ces résultats ne sont pas encore certifiés partout.",
+      "Le Montana (Greg Gianforte, limité à deux mandats) et l’Utah (Spencer Cox, qui ne se représente pas) sont des sièges ouverts : le résultat précédent y compte peu, l’orientation partisane de l’État davantage.",
+      "Les neuf autres gouverneurs peuvent se représenter ; Mike Braun (Indiana) et Mike Kehoe (Missouri) l’ont annoncé. Un retrait ferait de la course un siège ouvert.",
+    ]}
+  />
+  <RidingsCta
+    eyebrow="3 novembre 2026"
+    title="Les démocrates détiennent désormais 30 des 50 postes de gouverneur"
+    blurb="Les résultats des 36 courses de gouverneur de 2026, les postes qui ont changé de camp et notre dernière projection avant le vote."
+    href="/fr/us/"
+    cta="Voir les résultats de 2026"
+  />
+  <RidingsCta
+    eyebrow="Sondages de 2026"
+    title="Ce que disaient les sondages en 2026"
+    blurb="Chaque sondage des 36 courses de gouverneur de 2026, avec notre dernière estimation avant le vote, archivés tels qu’ils étaient la veille du scrutin."
+    href="/fr/us/gouverneurs/sondages/2026/"
+    cta="Voir les sondages de 2026"
+  />
+  <RidingsCta
+    eyebrow="2 novembre 2027"
+    title="D’abord le Kentucky, la Louisiane et le Mississippi"
+    blurb="Trois États élisent leur gouverneur un an avant les autres. Titulaires, candidats et résultats passés."
+    href="/fr/us/gouverneurs-2027/"
+    cta="Voir les courses de 2027"
+  />
   <RidingsCta
     eyebrow="Profil de course"
-    title="Les courses de gouverneur, État par État"
-    blurb="Projection, résultat précédent, classement de la course et courses voisines — pour chacun des 36 États qui élisent un gouverneur en 2026, dont les 18 sièges ouverts."
+    title="Les 11 courses de 2028, État par État"
+    blurb="La projection pour 2028, le dernier résultat et la situation du titulaire, pour chacun des 11 États qui élisent un gouverneur le 7 novembre 2028."
     href="/fr/us/gouverneurs/courses/"
-    cta="Parcourir les 36 courses"
+    cta="Parcourir les 11 courses"
+  />
+  <RidingsCta
+    eyebrow="Après les mi-mandats de 2026"
+    title="Les 10 meilleurs modèles de prévision américains"
+    blurb="Quels prévisionnistes ont le mieux vu les mi-mandats de 2026, course par course, et où se situe notre propre modèle."
+    href="/fr/us/meilleurs-modeles-de-prevision/"
+    cta="Voir le classement"
   />
   <NewsletterCta lang="fr" placement="gouverneurs" />
 </EditorialLayout>
