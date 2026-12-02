@@ -1,0 +1,44 @@
+---
+/** Page courte d'un État sans élection du gouverneur en 2028 (voir us-governor-off-cycle.ts). */
+import RidingsCta from './RidingsCta.astro';
+import type { OffCycleGovernorState } from '../lib/us-governor-off-cycle';
+
+interface Props { state: OffCycleGovernorState; lang: 'fr' | 'en' | 'es' }
+const { state, lang } = Astro.props;
+const name = lang === 'fr' ? state.name.fr : state.name.en;
+const PARTY: Record<string, [string, string, string]> = {
+  us_dem: ['démocrate', 'Democrat', 'demócrata'],
+  us_rep: ['républicain', 'Republican', 'republicano'],
+  us_oth: ['indépendant', 'independent', 'independiente'],
+};
+const i = lang === 'fr' ? 0 : lang === 'en' ? 1 : 2;
+const w = state.winner2026;
+const won = w
+  ? [`${w.name} (${PARTY[w.party]?.[0] ?? ''}) a remporté l’élection du gouverneur le 3 novembre 2026.`,
+     `${w.name} (${PARTY[w.party]?.[1] ?? ''}) was elected governor on November 3, 2026.`,
+     `${w.name} (${PARTY[w.party]?.[2] ?? ''}) ganó la gobernación el 3 de noviembre de 2026.`][i]
+  : '';
+const T = [
+  { eyebrow: 'Gouverneurs · 2028', h1: `${name} : pas d’élection du gouverneur en 2028`,
+    lede: `Le gouverneur élu en 2026 reste en poste après l’élection du 7 novembre 2028. La prochaine élection du gouverneur y aura lieu en 2030.`,
+    last: 'Dernière élection : 3 novembre 2026', results: '/fr/us/', resultsCta: 'Voir les résultats de 2026',
+    desk: '/fr/us/gouverneurs/', deskTitle: 'Les 11 courses de 2028', deskBlurb: 'Notre projection des gouverneurs pour le 7 novembre 2028, État par État.', deskCta: 'Ouvrir les gouverneurs 2028' },
+  { eyebrow: 'Governors · 2028', h1: `${name}: no governor election in 2028`,
+    lede: `The governor elected in 2026 stays in office through the November 7, 2028 election. The state’s next governor election will be in 2030.`,
+    last: 'Last election: November 3, 2026', results: '/en/us/', resultsCta: 'See the 2026 results',
+    desk: '/en/us/governors/', deskTitle: 'The 11 races of 2028', deskBlurb: 'Our governor forecast for November 7, 2028, state by state.', deskCta: 'Open the 2028 governors' },
+  { eyebrow: 'Gobernadores · 2028', h1: `${name}: sin elección a gobernador en 2028`,
+    lede: `El gobernador elegido en 2026 sigue en el cargo tras la elección del 7 de noviembre de 2028. Su próxima elección a gobernador será en 2030.`,
+    last: 'Última elección: 3 de noviembre de 2026', results: '/es/us/', resultsCta: 'Ver los resultados de 2026',
+    desk: '/es/us/gobernadores/', deskTitle: 'Las 11 contiendas de 2028', deskBlurb: 'Nuestra proyección de gobernadores para el 7 de noviembre de 2028, estado por estado.', deskCta: 'Abrir los gobernadores 2028' },
+][i];
+---
+<section class="vs-page-head">
+  <div class="container">
+    <p class="eyebrow">{T.eyebrow}</p>
+    <h1>{T.h1}</h1>
+    <p class="lede">{T.lede}</p>
+  </div>
+</section>
+<RidingsCta eyebrow={T.last} title={name} blurb={won} href={T.results} cta={T.resultsCta} />
+<RidingsCta eyebrow="2028" title={T.deskTitle} blurb={T.deskBlurb} href={T.desk} cta={T.deskCta} />

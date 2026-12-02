@@ -2,23 +2,36 @@
 import EditorialLayout from '../../../../../layouts/EditorialLayout.astro';
 import RidingPage from '../../../../../components/riding/RidingPage.astro';
 import { getAllUSGovernorRaces } from '../../../../../lib/riding-adapters/us-governor';
+import GovernorOffCycle from '../../../../../components/GovernorOffCycle.astro';
+import { offCycleGovernorStates, type OffCycleGovernorState } from '../../../../../lib/us-governor-off-cycle';
 
 export function getStaticPaths() {
-  return getAllUSGovernorRaces().map((data) => ({
-    params: { id: data.slug },
-    props: { data },
+  // États sans élection du gouverneur en 2028 : leurs adresses de 2026 restent servies.
+  const off = offCycleGovernorStates().map((state) => ({
+    params: { id: state.slug },
+    props: { data: undefined, off: state },
   }));
+  return [...getAllUSGovernorRaces().map((data) => ({
+    params: { id: data.slug },
+    props: { data, off: undefined },
+  })), ...off];
 }
 
-const { data } = Astro.props;
+const { off } = Astro.props as { off?: OffCycleGovernorState };
+const data = (Astro.props.data ?? {
+  slug: off!.slug, province: off!.province,
+  name: { en: off!.name.en, fr: off!.name.fr },
+}) as NonNullable<typeof Astro.props.data>;
 const canonical = `https://vote-scope.com/en/us/governors/races/${data.slug}/`;
 const title = `${data.name.en} — 2028 governor race — Vote-Scope`;
 const description = `${data.name.en} governor race, November 7, 2028: our projection, win probability, the latest result and whether the seat is open.`;
+const offTitle = off ? `${off.name.en}: no governor election in 2028 — Vote-Scope` : title;
+const offDescription = off ? `${off.name.en} does not elect a governor on November 7, 2028; its last election was on November 3, 2026, and the next is in 2030.` : description;
 ---
 
 <EditorialLayout
-  title={title}
-  description={description}
+  title={offTitle}
+  description={offDescription}
   canonical={canonical}
   lang="en"
   currentPage="us"
@@ -49,5 +62,5 @@ const description = `${data.name.en} governor race, November 7, 2028: our projec
     },
   ]}
 >
-  <RidingPage data={data} lang="en" />
+  {off ? <GovernorOffCycle state={off} lang="en" /> : <RidingPage data={data} lang="en" />}
 </EditorialLayout>
