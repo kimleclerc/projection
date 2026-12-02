@@ -52,7 +52,7 @@ const DESKS = {
   // fourchette tolérée est étroite (34-38) : le nombre de courses d'un cycle
   // gubernatorial est connu d'avance, et un écart signalerait une géographie
   // ou des métadonnées cassées, pas une actualité.
-  'us-governor': { label: 'US Governors', json: 'web_data/us-governor/latest.json', kind: 'projection', seatsOnly: true, contestedRange: [34, 38] },
+  'us-governor': { label: 'US Governors', json: 'web_data/us-governor/latest.json', kind: 'projection', seatsOnly: true, contestedRange: [34, 38], contestedRangePresidentialYear: [11, 12] },
   france:      { label: 'France présidentielle', json: 'web_data/france-presidential/latest.json', kind: 'france-pres' },
   mlb:         { label: 'MLB',       json: 'web_data/sports/mlb2026_latest.json',      kind: 'mlb' },
 };
@@ -156,7 +156,14 @@ function validate(desk, data) {
       // Une classe sénatoriale vaut 33-34 sièges, plus les partielles : un
       // desk en sièges seuls déclare la fourchette qu'il doit respecter.
       if (desk.contestedRange) {
-        const [lo, hi] = desk.contestedRange;
+        let [lo, hi] = desk.contestedRange;
+        // Gouverneurs : 36 courses aux mi-mandats, 11 (12 avec une partielle)
+        // l'année présidentielle. Le cycle publié dit lequel s'applique
+        // (us_governor_2028 → 11 ; la bascule du 1er déc. 2026 bloquait la nuit).
+        const cycleYear = Number(String((data.meta ?? {}).election_cycle ?? '').match(/(\d{4})$/)?.[1]);
+        if (desk.contestedRangePresidentialYear && cycleYear % 4 === 0) {
+          [lo, hi] = desk.contestedRangePresidentialYear;
+        }
         const contested = (data.meta ?? {}).contested_seats;
         if (!inRange(contested, lo, hi)) {
           errors.push(`meta.contested_seats invalide : ${JSON.stringify(contested)}`);
