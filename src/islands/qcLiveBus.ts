@@ -21,7 +21,9 @@ export type Result = {
 export type Call = { riding_id: string; party_code: string; candidate_name: string; called_at?: string;
   source_anomalies_overridden?: boolean;
   /** « official » : résultat validé par Élections Québec qui remplace l'appel du soir. */
-  status?: string };
+  status?: string;
+  /** « court_decision » : l'appel officiel vient d'un jugement (Vachon, 3 déc. 2026). */
+  basis?: string };
 export type ProjCandidate = { party_code: string; candidate_name?: string | null; color?: string; party_label?: Partial<Record<Locale, string>> };
 export type Projection = { riding_id: string; candidates: ProjCandidate[] };
 export type LivePayload = {

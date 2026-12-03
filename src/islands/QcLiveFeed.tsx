@@ -15,9 +15,12 @@ const copy = {
 };
 
 // Un résultat officiel qui remplace l'appel du soir (Vachon) n'a pas d'heure
-// de soirée : sa date et sa cause, « 26 oct. · dépouillement judiciaire ».
-function officialWhen(at: string | undefined, lang: Locale): string {
-  const why = { fr: 'dépouillement judiciaire', en: 'judicial recount', es: 'recuento judicial' }[lang];
+// de soirée : sa date et sa cause, « 26 oct. · dépouillement judiciaire », ou
+// « 3 déc. · décision judiciaire » quand un tribunal a tranché (basis court_decision).
+function officialWhen(at: string | undefined, lang: Locale, basis?: string): string {
+  const why = basis === 'court_decision'
+    ? { fr: 'décision judiciaire', en: 'court ruling', es: 'decisión judicial' }[lang]
+    : { fr: 'dépouillement judiciaire', en: 'judicial recount', es: 'recuento judicial' }[lang];
   if (!at) return why;
   const day = new Date(at).toLocaleDateString(lang === 'en' ? 'en-CA' : lang === 'es' ? 'es-ES' : 'fr-CA',
     { day: 'numeric', month: 'short', timeZone: 'America/Toronto' });
@@ -53,7 +56,7 @@ export default function QcLiveFeed({ lang, parties, ridings, timeZone, text }:
             const o = outcomeOf(r.call, rinfo.get(r.id));
             return <li key={r.id}>{dot(r.party)}<span><strong>{r.call?.candidate_name}</strong> ({label(r.party)}){' '}
               {o && <em class={`qlf-outcome is-${o.kind}`}>{outcomeLabel(o, lang)}{o.kind === 'gain' && o.from ? ` ${t.from} ${label(o.from)}` : ''}</em>}{' '}
-              {t.in} {link(r.id, r.name)}</span><time>{r.call?.status === 'official' ? officialWhen(r.call.called_at, lang) : timeFmt(r.call?.called_at, lang, timeZone)}</time></li>;
+              {t.in} {link(r.id, r.name)}</span><time>{r.call?.status === 'official' ? officialWhen(r.call.called_at, lang, r.call.basis) : timeFmt(r.call?.called_at, lang, timeZone)}</time></li>;
           })}</ol>
         )}
       </div>
