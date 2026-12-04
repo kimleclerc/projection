@@ -9,8 +9,9 @@ import { usStateName, placeName, caProvinceName } from '../../../lib/place-names
 import { regionLabel, UK_NATIONS } from '../../../lib/riding-adapters/regions';
 import type { RidingData } from '../../../lib/riding-adapters/types';
 import { partyMeta, datifFr, aEs } from '../../../lib/riding-adapters/parties';
-import { certainty, CERTAINTY_LABEL } from '../../../lib/riding-certainty';
+import { certainty, CERTAINTY_LABEL, noFavourite, NO_FAVOURITE_LABEL } from '../../../lib/riding-certainty';
 import { longDate } from '../../../lib/format';
+import { partyName } from '../../../lib/party-names';
 import { ridingTitle } from '../../../lib/riding-title';
 import FollowButton from '../../../islands/FollowButton.tsx';
 import RidingShareButton from '../../../islands/RidingShareButton.tsx';
@@ -74,7 +75,16 @@ const pTxt = pW >= 100 ? L('plus de 99 %', 'more than 99%', 'más del 99 %') : l
 const leadTxt = (lead ?? 0).toLocaleString(lang === 'en' ? 'en-CA' : lang === 'es' ? 'es-ES' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const hasLead = lead != null && lead >= 0.1;
 const pointWord = L((lead ?? 0) < 2 ? 'point' : 'points', 'points', 'puntos');
-const answer = results ? '' : L(
+// Partielle sous NO_FAVOURITE_BELOW : on ne nomme personne.
+const byDuel = by ? [...by.parties].sort((a, b) => b.winProbability - a.winProbability).slice(0, 2) : [];
+const byTossUp = !results && !!by && noFavourite(by.favoriteProbability) && byDuel.length === 2;
+const pctOf = (v: number) => { const r = Math.round(v * 100); return lang === 'en' ? `${r}%` : `${r}\u00a0%`; };
+const duelTxt = byDuel.map((d) => { const m = partyMeta(data.jurisdiction, d.party); return `${partyName(m, lang)} ${pctOf(d.winProbability)}`; }).join(', ');
+const answer = results ? '' : byTossUp ? L(
+  `À la partielle : ${NO_FAVOURITE_LABEL.fr.toLowerCase()}. Chances de gagner : ${duelTxt}.`,
+  `In the by-election: ${NO_FAVOURITE_LABEL.en.toLowerCase()}. Chance of winning: ${duelTxt}.`,
+  `En la elección parcial: ${NO_FAVOURITE_LABEL.es.toLowerCase()}. Probabilidades de ganar: ${duelTxt}.`,
+) : L(
   `${by ? 'À la partielle, notre' : 'Notre'} projection donne ${pTxt} de chances ${datifFr(mention('fr'))}${hasLead ? `, avec une avance moyenne de ${leadTxt} ${pointWord}` : ''}.`,
   `${by ? 'In the by-election, our' : 'Our'} forecast gives ${mention('en')} a ${pTxt} chance of winning${hasLead ? `, with an average lead of ${leadTxt} ${pointWord}` : ''}.`,
   `${by ? 'En la elección parcial, nuestra' : 'Nuestra'} proyección da ${pTxt} de probabilidades ${aEs(mention('es'))}${hasLead ? `, con una ventaja media de ${leadTxt} ${pointWord}` : ''}.`,

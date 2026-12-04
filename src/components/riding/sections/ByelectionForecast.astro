@@ -17,6 +17,7 @@ import { partyName } from '../../../lib/party-names';
  */
 import type { RidingData } from '../../../lib/riding-adapters/types';
 import { partyMeta, subjectFr } from '../../../lib/riding-adapters/parties';
+import { noFavourite, NO_FAVOURITE_LABEL } from '../../../lib/riding-certainty';
 
 interface Props {
   data: RidingData;
@@ -29,6 +30,9 @@ const by = data.byelection!;
 const favMeta = partyMeta(data.jurisdiction, by.favorite);
 const favLabel = partyName(favMeta, lang);
 const favPct = Math.round(by.favoriteProbability * 100);
+// Sous NO_FAVOURITE_BELOW : pas de favori nommé, les deux premiers côte à côte.
+const tossUp = noFavourite(by.favoriteProbability);
+const duel = [...by.parties].sort((a, b) => b.winProbability - a.winProbability).slice(0, 2);
 const num1 = (v: number) => v.toLocaleString(lang === 'en' ? 'en-CA' : lang === 'es' ? 'es-ES' : 'fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pctTxt = (v: number | string) => lang === 'en' ? `${v}%` : `${v}\u00a0%`;
 
@@ -126,14 +130,29 @@ const maxShare = Math.max(1, ...topParties.map((p) => p.voteMean));
 
     <div class="bf-head">
       <div>
-        <p class="bf-label">{T.favorite}</p>
-        <p class="bf-fav" style={`color:${favMeta.color};`}>{favLabel}</p>
-        <p class="bf-prob">{pctTxt(favPct)} {T.probability}</p>
+        {tossUp ? (
+          <>
+            <p class="bf-fav">{NO_FAVOURITE_LABEL[lang]}</p>
+            <p class="bf-prob">
+              {duel.map((p, i) => {
+                const meta = partyMeta(data.jurisdiction, p.party);
+                return <>{i > 0 && ' · '}<span style={`color:${meta.color};`}>{partyName(meta, lang)}</span> {pctTxt(Math.round(p.winProbability * 100))}</>;
+              })}
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="bf-label">{T.favorite}</p>
+            <p class="bf-fav" style={`color:${favMeta.color};`}>{favLabel}</p>
+            <p class="bf-prob">{pctTxt(favPct)} {T.probability}</p>
+          </>
+        )}
       </div>
       <ul class="bf-meta">
         <li>{statusLabel}</li>
         {by.departingMember && <li>{T.departing(by.departingMember)}</li>}
-        {by.meanMargin !== null && <li>{T.margin}{lang === 'fr' ? '\u00a0: ' : ': '}{num1(by.meanMargin)} {T.unit}</li>}
+        {/* L'avance moyenne est celle du vainqueur de chaque tirage, quel qu'il soit : à côté de « trop serré », elle se lirait comme une avance du Bloc. */}
+        {by.meanMargin !== null && !tossUp && <li>{T.margin}{lang === 'fr' ? '\u00a0: ' : ': '}{num1(by.meanMargin)} {T.unit}</li>}
         {by.hasLocalPoll && <li class="bf-poll">{T.localPoll}</li>}
       </ul>
     </div>
@@ -160,7 +179,7 @@ const maxShare = Math.max(1, ...topParties.map((p) => p.voteMean));
     <div class="bf-why">
       <p class="bf-label">{T.why}</p>
       <p class="bf-verdict">
-        {flips ? T.flip : T.hold}
+        {tossUp ? null : flips ? T.flip : T.hold}
       </p>
       <p class="bf-body">{T.whyBody}</p>
       <p class="bf-open"><a href={by.href[lang]}>{T.open}</a></p>
