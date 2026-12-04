@@ -20,6 +20,7 @@ import PolymarketEmbed from './PolymarketEmbed.astro';
 import { marketForByelection } from '../lib/prediction-markets';
 import { partyMeta, subjectFr } from '../lib/riding-adapters/parties';
 import { longDate } from '../lib/format';
+import { noFavourite, NO_FAVOURITE_LABEL } from '../lib/riding-certainty';
 import shapesSource from '../../web_data/federal/shapes.json';
 import {
   canadaByelectionRaces,
@@ -159,7 +160,20 @@ const probWords = favProb >= 0.995
   : L(`${fmtProb(favProb)} de chances de gagner`, `a ${fmtProb(favProb)} chance of winning`, `un ${fmtProb(favProb)} de probabilidades de ganar`);
 const favSubject = favId ? subject(favId) : null;
 const favLabel = favId ? labelFor(favId) : '';
-const answer = !favId ? '' : favSubject
+// Sous NO_FAVOURITE_BELOW, aucune page ne nomme de favori : les deux premiers
+// partis par chances de gagner, côte à côte.
+const tossUp = !!favId && noFavourite(favProb);
+const duel = [...candidates]
+  .filter((c: any) => typeof c.first_place_probability === 'number')
+  .sort((a: any, b: any) => b.first_place_probability - a.first_place_probability)
+  .slice(0, 2);
+// Espaces insécables : « 51 % » ne se coupe pas en fin de ligne.
+const duelWords = duel.map((c: any) => `${inline(labelFor(c.party_code))}\u00a0${fmtProb(c.first_place_probability).replace(' ', '\u00a0')}`).join(', ');
+const answer = !favId ? '' : tossUp
+  ? L(`Trop serré pour désigner un favori. Chances de gagner : ${duelWords}.`,
+      `Too close to call. Chance of winning: ${duelWords}.`,
+      `Demasiado reñida para designar un favorito. Probabilidades de ganar: ${duelWords}.`)
+  : favSubject
   ? L(`${favSubject} est favori, avec ${probWords} et ${fmtPct(favShare ?? 0, 0)} des voix projetées.`,
       `${favSubject} is the favourite, with ${probWords} and ${fmtPct(favShare ?? 0, 0)} of the projected vote.`,
       `${favSubject} es favorito, con ${probWords} y el ${fmtPct(favShare ?? 0, 0)} del voto proyectado.`)
@@ -172,13 +186,15 @@ const shape = federal ? (shapesSource as Record<string, { path: string; viewBox:
 const sharePayload = {
   title: ridingName,
   where: `${federal ? L('Partielle fédérale', 'Federal by-election', 'Parcial federal') : L('Partielle provinciale', 'Provincial by-election', 'Parcial provincial')} · ${provinceName}`,
-  answer: favId ? L(`Favori : ${favLabel}, ${probWords}`, `Favourite: ${favLabel}, ${probWords}`, `Favorito: ${favLabel}, ${probWords}`) : ridingName,
+  answer: tossUp ? `${NO_FAVOURITE_LABEL[lang]} · ${duelWords}`
+    : favId ? L(`Favori : ${favLabel}, ${probWords}`, `Favourite: ${favLabel}, ${probWords}`, `Favorito: ${favLabel}, ${probWords}`) : ridingName,
   parties: shown.slice(0, 6).map((c: any) => ({ label: partyLabel(c), color: c.color, v: Math.round(c.projected_vote_mean * 10) / 10 })),
   date: data.meta?.run_date ?? '',
   voteDay: config.electionDate ?? '',
   slug: `partielle-${config.slug}`,
   jurisdiction: federal ? 'canada-byelection' : 'ontario-byelection',
-  shape: shape && shape.path.length < 20000 && favId ? { d: shape.path, vb: shape.viewBox, color: colorFor(favId) } : undefined,
+  // Course trop serrée : la silhouette reste neutre plutôt que d'afficher une couleur de parti.
+  shape: shape && shape.path.length < 20000 && favId ? { d: shape.path, vb: shape.viewBox, color: tossUp ? '#8a8a8a' : colorFor(favId) } : undefined,
 };
 
 // ── Les autres partielles du même jour ──────────────────────────────────
@@ -481,8 +497,8 @@ const nSims = Number(data.meta?.n_simulations ?? 0).toLocaleString(loc);
               {siblings.map((s) => (
                 <tr>
                   <th scope="row"><a class="vs-link" href={s.href}>{s.name}</a><span class="cabye-sub">{s.province}</span></th>
-                  <td>{s.party && <><span class="dot" style={`background:${s.party.color}`} aria-hidden="true"></span>{s.party.party_label?.[lang] ?? s.party.party}</>}</td>
-                  <td class="num">{fmtProb(s.p)}</td>
+                  <td>{noFavourite(s.p) ? NO_FAVOURITE_LABEL[lang] : s.party && <><span class="dot" style={`background:${s.party.color}`} aria-hidden="true"></span>{s.party.party_label?.[lang] ?? s.party.party}</>}</td>
+                  <td class="num">{noFavourite(s.p) ? `${fmtProb(s.p)} – ${fmtProb(1 - s.p)}` : fmtProb(s.p)}</td>
                 </tr>
               ))}
             </tbody>
