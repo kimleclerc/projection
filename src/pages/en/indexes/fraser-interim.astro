@@ -11,7 +11,10 @@ import fraserData from '../../../../web_data/on-fraser-interim/latest.json';
 const data = fraserData;
 const score = data.index.score;
 const labelEn = data.index.label_en;
-const asOf = longDate(data.meta.as_of_date, 'en');
+// Indice clos le 21 nov. 2026 (élection de Navdeep Bains) : la date affichée
+// est celle de la clôture, plus une date de calcul.
+const closedOn = (data.meta as any).closed_on ?? data.meta.as_of_date;
+const asOf = longDate(closedOn, 'en');
 const nPolls = data.meta.n_polls;
 const periods = data.periods;
 ---
@@ -33,6 +36,7 @@ const periods = data.periods;
       url: 'https://vote-scope.com/en/indexes/fraser-interim/',
       inLanguage: 'en',
       dateModified: data.meta.as_of_date,
+      temporalCoverage: `${data.meta.period_start}/${(data.meta as any).frozen_through ?? data.meta.period_end}`,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
       isAccessibleForFree: true,
@@ -62,8 +66,8 @@ const periods = data.periods;
 
   <section class="content-band">
     <div class="container">
-      <p>Navdeep Bains was elected Ontario Liberal leader on November 21, 2026, ending John Fraser’s third interim term. <a href="https://ontarioliberal.ca/the-latest/navdeep-bains-named-ontario-liberal-leader">Ontario Liberal Party announcement</a>.</p>
-      <p class="eyebrow">Index score · as of {asOf}</p>
+      <p>Navdeep Bains was elected Ontario Liberal leader on November 21, 2026, ending John Fraser’s third interim term, and with it this index: the score is frozen on polls conducted through November 20, 2026. <a href="https://ontarioliberal.ca/the-latest/navdeep-bains-named-ontario-liberal-leader">Ontario Liberal Party announcement</a>.</p>
+      <p class="eyebrow">Final score · index closed {asOf}</p>
       <div class="note-card" style="border-top: 3px solid var(--ink);max-width:600px;margin-top:1rem;">
         <h2 style="font-size:3.5rem;margin:0.25rem 0;color:var(--text);">
           <AnimatedNumber client:visible value={Math.round(score)} />
@@ -136,9 +140,9 @@ const periods = data.periods;
     body="The Fraser Interim Index is not a projection input. It is an editorial indicator built to answer one question: do Ontario Liberals poll better under Fraser's interim stewardship than under permanent leaders, after controlling for basic sources of variation?"
     bullets={[
       `Editorial intent: the index compares polling averages across five leadership periods (2018–2026) — three Fraser interim stints and two permanent-leader periods (Del Duca, Crombie). It is a signal, not proof of causality.`,
-      `Data: 324 Ontario polls published from June 2018 to April 2026. Each poll is matched to the leader in office when it was conducted.`,
+      `Data: ${nPolls} Ontario polls conducted from June 2018 to November 20, 2026. Each poll is matched to the leader in office when it was conducted.`,
       `Method: weighted ordinary least squares with firm, electoral cycle, and time-trend controls. The coefficient on the Fraser-interim indicator is mapped to a 0–100 index (50 = neutral, above 50 = interim periods poll relatively better).`,
-      `The index is recalculated as each new poll arrives.`,
+      `Closed index: it is no longer recalculated since Navdeep Bains’s election on November 21, 2026. Polls conducted under the new leader do not enter the score.`,
     ]}
   />
 

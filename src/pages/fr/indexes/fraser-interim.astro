@@ -11,7 +11,10 @@ import fraserData from '../../../../web_data/on-fraser-interim/latest.json';
 const data = fraserData;
 const score = data.index.score;
 const labelFr = data.index.label_fr;
-const asOf = longDate(data.meta.as_of_date, 'fr');
+// Indice clos le 21 nov. 2026 (élection de Navdeep Bains) : la date affichée
+// est celle de la clôture, plus une date de calcul.
+const closedOn = (data.meta as any).closed_on ?? data.meta.as_of_date;
+const asOf = longDate(closedOn, 'fr');
 const nPolls = data.meta.n_polls;
 const periods = data.periods;
 ---
@@ -33,6 +36,7 @@ const periods = data.periods;
       url: 'https://vote-scope.com/fr/indexes/fraser-interim/',
       inLanguage: 'fr',
       dateModified: data.meta.as_of_date,
+      temporalCoverage: `${data.meta.period_start}/${(data.meta as any).frozen_through ?? data.meta.period_end}`,
       creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
       publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
       isAccessibleForFree: true,
@@ -62,8 +66,8 @@ const periods = data.periods;
 
   <section class="content-band">
     <div class="container">
-      <p>Navdeep Bains a été élu chef du Parti libéral de l’Ontario le 21 novembre 2026. Son élection a clos le troisième intérim de John Fraser. <a href="https://ontarioliberal.ca/the-latest/navdeep-bains-named-ontario-liberal-leader">Annonce du Parti libéral de l’Ontario</a>.</p>
-      <p class="eyebrow">Score de l'indice · au {asOf}</p>
+      <p>Navdeep Bains a été élu chef du Parti libéral de l’Ontario le 21 novembre 2026. Son élection a clos le troisième intérim de John Fraser, et l’indice avec lui : le score est figé sur les sondages menés jusqu’au 20 novembre 2026. <a href="https://ontarioliberal.ca/the-latest/navdeep-bains-named-ontario-liberal-leader">Annonce du Parti libéral de l’Ontario</a>.</p>
+      <p class="eyebrow">Score final · indice clos le {asOf}</p>
       <div class="note-card" style="border-top: 3px solid var(--ink);max-width:600px;margin-top:1rem;">
         <h2 style="font-size:3.5rem;margin:0.25rem 0;color:var(--text);">
           <AnimatedNumber client:visible value={Math.round(score)} />
@@ -136,9 +140,9 @@ const periods = data.periods;
     body="L'Indice Fraser intérimaire n'est pas un intrant de projection. C'est un indicateur éditorial conçu pour répondre à une question : les libéraux ontariens sondent-ils mieux sous la gérance intérimaire de Fraser que sous des chefs permanents, après contrôle des sources de variation élémentaires?"
     bullets={[
       "Intention éditoriale : l'indice compare les moyennes de sondage sur cinq périodes de leadership (2018–2026) — trois périodes intérimaires Fraser et deux périodes de chef permanent (Del Duca, Crombie). C'est un signal, pas une preuve de causalité.",
-      "Données : 324 sondages ontariens publiés de juin 2018 à avril 2026. Chaque sondage est rattaché au chef en poste au moment où il a été mené.",
+      `Données : ${nPolls} sondages ontariens menés de juin 2018 au 20 novembre 2026. Chaque sondage est rattaché au chef en poste au moment où il a été mené.`,
       "Méthode : moindres carrés ordinaires pondérés avec contrôles de firme, de cycle électoral et de tendance temporelle. Le coefficient sur l'indicateur Fraser-intérimaire est converti en indice 0–100 (50 = neutre, au-dessus de 50 = périodes intérimaires relativement meilleures).",
-      "L’indice est recalculé à l’arrivée de chaque nouveau sondage.",
+      "Indice clos : il n’est plus recalculé depuis l’élection de Navdeep Bains, le 21 novembre 2026. Les sondages menés sous le nouveau chef n’entrent pas dans le score.",
     ]}
   />
 

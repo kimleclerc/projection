@@ -289,7 +289,7 @@ export const instruments: Record<'en' | 'fr' | 'es', Instrument[]> = {
         'Editorial indicator comparing Ontario Liberal polling under interim leader John Fraser vs permanent leaders. Score 0-100, 50 = neutral.',
       href: '/en/indexes/fraser-interim/',
       status: 'live',
-      cadence: 'Quarterly',
+      cadence: 'Closed Nov. 21, 2026',
       metric: '65.8 / 100',
     },
     {
@@ -363,7 +363,7 @@ export const instruments: Record<'en' | 'fr' | 'es', Instrument[]> = {
         'Indicateur éditorial comparant les sondages des libéraux ontariens sous John Fraser (intérimaire) vs les chefs permanents. Score 0-100, 50 = neutre.',
       href: '/fr/indexes/fraser-interim/',
       status: 'live',
-      cadence: 'Trimestriel',
+      cadence: 'Clos le 21 nov. 2026',
       metric: '65,8 / 100',
     },
     {
