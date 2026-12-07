@@ -1,0 +1,150 @@
+---
+/**
+ * Simulateur de la présidentielle 2027 (fr/en/es).
+ * Gabarit « fiche de scrutin » de docs/DESIGN.md § 7 : la réponse d'abord, puis le
+ * tableau, les réglages, les duels, la méthode. Le calcul se fait dans le navigateur
+ * (src/lib/fr-pres-sim.ts) ; au repos, la page montre la projection publiée.
+ */
+import EditorialLayout from '../layouts/EditorialLayout.astro';
+import JurisdictionNav from './JurisdictionNav.astro';
+import PageHeader from './PageHeader.astro';
+import MethodologyNote from './MethodologyNote.astro';
+import FrancePresSimulator from '../islands/FrancePresSimulator';
+import { simBlock, lineupSummaries, candidateNames } from '../lib/fr-pres-sim-data';
+import latest from '../../web_data/france-presidential/latest.json';
+import '../styles/fr-pres-sim.css';
+
+type Locale = 'fr' | 'en' | 'es';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+
+const meta = (latest as any).meta;
+const L = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : 'en-CA';
+const day = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nf1 = new Intl.NumberFormat(L, { maximumFractionDigits: 1 });
+const R = simBlock.runoff;
+const rnCorrection = -R.mean_shift_rn;
+const lead = [...lineupSummaries[0].candidates].sort((a, b) => b.mean - a.mean)[0];
+const leadName = candidateNames[lead.id] ?? lead.id;
+const t1 = day(meta.election_date_first_round);
+const t2 = day(meta.election_date_second_round);
+
+const paths = {
+  fr: { self: '/fr/outils/simulateur-presidentielle/', hub: '/fr/outils/', chances: '/fr/france/presidentielle/chances/', projection: '/fr/france/' },
+  en: { self: '/en/tools/french-presidential-simulator/', hub: '/en/tools/', chances: '/en/france/presidential/chances/', projection: '/en/france/' },
+  es: { self: '/es/herramientas/simulador-presidencial-francia/', hub: '/es/herramientas/', chances: '/es/france/presidencial/probabilidades/', projection: '/es/france/' },
+};
+const P = paths[locale];
+
+const C = {
+  fr: {
+    title: 'Simulateur de la présidentielle 2027',
+    description: 'Choisissez une liste de candidats, réglez le premier tour et voyez les chances de chaque candidat d’atteindre le second tour puis de gagner, calculées avec notre modèle.',
+    promise: 'Choisissez une liste de candidats et réglez le premier tour. Le simulateur rejoue l’élection 20 000 fois sur votre appareil, avec notre modèle, et donne pour chaque candidat ses chances d’atteindre le second tour puis de gagner.',
+    readTitle: 'Comment le lire',
+    read: [
+      'Au départ, le tableau montre notre projection publiée. Dès qu’un curseur bouge, les chiffres viennent du simulateur. Il refait le calcul de notre modèle à partir de vos parts du premier tour, avec les mêmes sondages de second tour, les mêmes reports de voix et la même incertitude.',
+      'Votre scénario reste le vôtre. Il ne remplace pas notre projection et n’est enregistré nulle part : le lien de la page le garde, rien d’autre.',
+    ],
+    methodTitle: 'Ce que le simulateur calcule',
+    methodBody: `Chaque simulation tire un premier tour autour de vos chiffres, avec l’incertitude qui reste d’ici au ${t1}. Les deux premiers vont au second tour. Le score du duel mêle les sondages de second tour et les reports de voix des candidats éliminés, puis garde une incertitude de ${nf1.format(R.sd_points)} points (un écart-type) d’ici au ${t2}.`,
+    bullets: [
+      `L’incertitude du premier tour dépend du niveau du candidat : environ ${nf1.format(lead.sd)} points d’écart-type pour ${leadName} à ${nf1.format(lead.mean)} %, beaucoup moins pour les petits candidats. La case « résultat du premier tour » la supprime.`,
+      'Quand un duel a été beaucoup sondé, les sondages comptent pour les quatre cinquièmes de son score. Le premier tour ne pèse alors que par les reports de voix, et ceux-ci sont surtout estimés à partir de duels comparables plutôt que mesurés pour le duel lui-même.',
+      ...(rnCorrection > 0 ? [`Nous retirons ${nf1.format(rnCorrection)} points au candidat du Rassemblement national dans chacun de ses duels. En 2002, 2017 et 2022, les derniers sondages de second tour l’avaient surestimé de 2,7 à 5,3 points.`] : []),
+      'Le simulateur reprend le calcul de la projection. Au repos, il en reproduit les chances à moins d’un point près, ce que nous vérifions à chaque mise à jour du site.',
+    ],
+    chances: 'Les chances de chaque candidat dans notre projection',
+    hub: 'Tous les simulateurs',
+    projection: 'Notre projection de la présidentielle',
+  },
+  en: {
+    title: 'French presidential election simulator',
+    description: 'Pick a candidate lineup, set the first round and see each candidate’s chances of reaching the runoff and then winning, calculated with our model.',
+    promise: 'Pick a candidate lineup and set the first round. The simulator reruns the election 20,000 times on your device, with our model, and gives each candidate’s chances of reaching the runoff and then winning.',
+    readTitle: 'How to read it',
+    read: [
+      'At first, the table shows our published forecast. As soon as a slider moves, the numbers come from the simulator. It redoes our model’s calculation from your first-round shares, with the same runoff polls, the same vote transfers and the same uncertainty.',
+      'Your scenario is yours. It does not replace our forecast and is not stored anywhere: the page link keeps it, nothing else.',
+    ],
+    methodTitle: 'What the simulator calculates',
+    methodBody: `Each simulation draws a first round around your numbers, with the uncertainty left before ${t1}. The top two go to the runoff. The runoff share blends runoff polls with the vote transfers of eliminated candidates, then keeps ${nf1.format(R.sd_points)} points of uncertainty (one standard deviation) until ${t2}.`,
+    bullets: [
+      `First-round uncertainty depends on the candidate’s level: about ${nf1.format(lead.sd)} points (one standard deviation) for ${leadName} at ${nf1.format(lead.mean)}%, much less for minor candidates. The “first-round result” box removes it.`,
+      'When a runoff has been polled often, polls make up four fifths of its share. The first round then matters only through vote transfers, and those are mostly estimated from comparable runoffs rather than measured for the runoff itself.',
+      ...(rnCorrection > 0 ? [`We take ${nf1.format(rnCorrection)} points off the National Rally candidate in each of their runoffs. In 2002, 2017 and 2022, the final runoff polls overestimated that candidate by 2.7 to 5.3 points.`] : []),
+      'The simulator uses the forecast’s own calculation. Left untouched, it reproduces the forecast’s chances to within one point, which we check every time the site is updated.',
+    ],
+    chances: 'Each candidate’s chances in our forecast',
+    hub: 'All simulators',
+    projection: 'Our presidential forecast',
+  },
+  es: {
+    title: 'Simulador de la presidencial francesa',
+    description: 'Elija una lista de candidatos, ajuste la primera vuelta y vea las probabilidades de cada candidato de llegar a la segunda vuelta y después ganar, calculadas con nuestro modelo.',
+    promise: 'Elija una lista de candidatos y ajuste la primera vuelta. El simulador repite la elección 20.000 veces en su dispositivo, con nuestro modelo, y da a cada candidato sus probabilidades de llegar a la segunda vuelta y después ganar.',
+    readTitle: 'Cómo leerlo',
+    read: [
+      'Al principio, la tabla muestra nuestra proyección publicada. En cuanto se mueve un control, las cifras vienen del simulador. Rehace el cálculo de nuestro modelo a partir de sus porcentajes de primera vuelta, con las mismas encuestas de segunda vuelta, las mismas transferencias de voto y la misma incertidumbre.',
+      'Su escenario es suyo. No sustituye a nuestra proyección y no se guarda en ninguna parte: el enlace de la página lo conserva, nada más.',
+    ],
+    methodTitle: 'Lo que calcula el simulador',
+    methodBody: `Cada simulación sortea una primera vuelta alrededor de sus cifras, con la incertidumbre que queda hasta el ${t1}. Los dos primeros pasan a la segunda vuelta. El resultado del duelo combina las encuestas de segunda vuelta con las transferencias de voto de los candidatos eliminados, y conserva ${nf1.format(R.sd_points)} puntos de incertidumbre (una desviación típica) hasta el ${t2}.`,
+    bullets: [
+      `La incertidumbre de la primera vuelta depende del nivel del candidato: unos ${nf1.format(lead.sd)} puntos de desviación típica para ${leadName} con un ${nf1.format(lead.mean)} %, mucho menos para los candidatos pequeños. La casilla «resultado de la primera vuelta» la elimina.`,
+      'Cuando un duelo se ha encuestado mucho, las encuestas pesan cuatro quintos de su resultado. La primera vuelta solo cuenta entonces a través de las transferencias de voto, que en su mayoría se estiman a partir de duelos comparables en lugar de medirse para el propio duelo.',
+      ...(rnCorrection > 0 ? [`Restamos ${nf1.format(rnCorrection)} puntos al candidato de Reagrupamiento Nacional en cada uno de sus duelos. En 2002, 2017 y 2022, las últimas encuestas de segunda vuelta lo sobrestimaron entre 2,7 y 5,3 puntos.`] : []),
+      'El simulador usa el mismo cálculo que la proyección. Sin tocar nada, reproduce sus probabilidades con menos de un punto de diferencia, algo que comprobamos en cada actualización del sitio.',
+    ],
+    chances: 'Las probabilidades de cada candidato en nuestra proyección',
+    hub: 'Todos los simuladores',
+    projection: 'Nuestro pronóstico presidencial',
+  },
+}[locale];
+
+const canonical = `https://vote-scope.com${P.self}`;
+const alternates = {
+  fr: `https://vote-scope.com${paths.fr.self}`,
+  en: `https://vote-scope.com${paths.en.self}`,
+  es: `https://vote-scope.com${paths.es.self}`,
+};
+const dataId = 'fr-pres-sim-data';
+const blockJson = JSON.stringify(simBlock).replace(/</g, '\\u003c');
+---
+
+<EditorialLayout
+  title={`${C.title} — Vote-Scope`}
+  description={C.description}
+  canonical={canonical}
+  lang={locale}
+  currentPage="match"
+  alternates={alternates}
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'WebApplication', name: C.title, description: C.description, applicationCategory: 'EducationalApplication', operatingSystem: 'Any', url: canonical, inLanguage: locale, isAccessibleForFree: true }}
+>
+  <JurisdictionNav webKey="france" lang={locale} active="projection" />
+  <PageHeader title={C.title} promise={C.promise} preferredSourceLocale={locale} />
+
+  <section class="container fps-wrap">
+    <FrancePresSimulator client:load locale={locale} lineups={lineupSummaries} names={candidateNames} runDate={simBlock.run_date} dataId={dataId} />
+  </section>
+
+  <section class="container fps-wrap">
+    <div class="vs-block fps-read">
+      <h2>{C.readTitle}</h2>
+      {C.read.map((p) => <p>{p}</p>)}
+    </div>
+  </section>
+
+  <MethodologyNote title={C.methodTitle} body={C.methodBody} bullets={C.bullets} />
+
+  <section class="container fps-wrap">
+    <p class="fps-links">
+      <a class="vs-link" href={P.chances}>{C.chances}</a>
+      <a class="vs-link" href={P.projection}>{C.projection}</a>
+      <a class="vs-link" href={P.hub}>{C.hub}</a>
+    </p>
+  </section>
+
+  <script type="application/json" id={dataId} set:html={blockJson} />
+</EditorialLayout>

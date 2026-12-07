@@ -1,0 +1,56 @@
+/* Simulateur de la présidentielle 2027 (FrancePresSimulator). Jetons de tokens.css
+ * seulement ; le tableau reprend le dessin de ResultsTable (filet de 4 px, fond paper-2). */
+.fps-wrap { margin-top: 8px; }
+.fps-answer { margin: 8px 0 0; max-width: 72ch; font-size: 20px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+
+.fps table { width: 100%; border-collapse: collapse; }
+.fps th, .fps td { padding: 8px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+.fps thead th { padding-top: 0; color: var(--ink-3); font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--ink); }
+.fps tbody th { font-size: 17px; font-weight: 600; color: var(--ink); }
+.fps .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 14px; }
+.fps .sw { display: inline-block; width: 10px; height: 24px; margin-right: 12px; vertical-align: middle; }
+.fps .foot { margin: 8px 0 0; color: var(--ink-3); font-size: 13px; font-weight: 600; max-width: 72ch; }
+
+.fps-results { margin: 16px 0 8px; padding: 18px 20px 16px; background: var(--paper-2); border-top: 4px solid var(--ink); }
+.fps-results .big { font-family: var(--numeric); font-size: 34px; font-weight: 700; line-height: 1; color: var(--ink); }
+.fps-results .ours { color: var(--ink-3); font-size: 17px; }
+.fps-results[aria-busy="true"] tbody { opacity: .55; }
+
+.fps-controls { margin-top: 24px; padding-top: 12px; border-top: 2px solid var(--ink); }
+.fps-h2 { margin: 20px 0 4px; font-size: 22px; font-weight: 700; }
+.fps-label { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.fps-help { margin: 4px 0 8px; max-width: 72ch; color: var(--ink-3); font-size: 14px; }
+.fps-field select { margin-top: 6px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--ink-3); border-radius: 2px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
+
+.fps-sliders { margin: 8px 0 12px; padding: 0; list-style: none; }
+.fps-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "track track"; column-gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.fps-slider label { grid-area: name; font-size: 16px; font-weight: 600; color: var(--ink); }
+.fps-slider output { grid-area: value; font-family: var(--numeric); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.fps-slider .sw { height: 18px; }
+.fps-track { grid-area: track; position: relative; display: block; margin-top: 4px; }
+.fps-track input[type="range"] { width: 100%; margin: 0; accent-color: var(--ink); }
+.fps-tick { position: absolute; top: -2px; width: 2px; height: 6px; margin-left: -1px; background: var(--ink-3); pointer-events: none; }
+
+.fps-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; font-size: 16px; color: var(--ink); cursor: pointer; }
+.fps-check input { margin-top: 4px; accent-color: var(--ink); }
+.fps-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0 0; }
+.fps-actions button:disabled { opacity: .5; cursor: default; }
+
+.fps-duels { margin-top: 32px; padding-top: 12px; border-top: 2px solid var(--ink); }
+.fps-duels td { font-size: 16px; }
+.fps-duels small { color: var(--ink-3); font-size: 13px; }
+
+.fps-read { max-width: 72ch; }
+.fps-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0 48px; }
+
+@media (max-width: 560px) {
+  .fps-answer { font-size: 18px; }
+  .fps-results { padding: 14px 14px 12px; }
+  .fps-results .big { font-size: 28px; }
+  .fps tbody th { font-size: 15px; line-height: 1.2; white-space: normal; }
+  .fps .num { padding-left: 10px; }
+  .fps .sw { width: 8px; height: 18px; margin-right: 8px; }
+  .fps-results .ours { font-size: 15px; }
+  .fps-duels td { font-size: 14px; }
+  .fps-duels small { display: block; }
+}
