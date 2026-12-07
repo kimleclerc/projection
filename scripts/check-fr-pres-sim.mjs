@@ -20,7 +20,8 @@ import { checkBlock, prepare, simulate, redistribute, isAtRest } from '../src/li
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIVE = path.join(ROOT, 'web_data/france-presidential/chances_simulator.json');
 const FIXTURE = path.join(ROOT, 'scripts/fixtures/fr-pres-simulator-2026-12-07.json');
-const source = fs.existsSync(LIVE) ? LIVE : FIXTURE;
+// FR_PRES_SIM_BLOCK : vérifier un autre bloc (export d'essai du moteur) sans le copier.
+const source = process.env.FR_PRES_SIM_BLOCK || (fs.existsSync(LIVE) ? LIVE : FIXTURE);
 const block = JSON.parse(fs.readFileSync(source, 'utf8'));
 const TOL = 0.008; // 0,8 point : plus de 4 écarts-types du bruit Monte-Carlo des deux calculs
 const N = 100000;
@@ -65,7 +66,7 @@ const second = lineup.candidates[1].id;
 {
   const up = byId(simulate(prep, { means: { [second]: lineup.candidates[1].mean + 5 } }));
   if (!(up[second].p_runoff > base[second].p_runoff)) errors.push(`${second} +5 : la chance d'aller au second tour ne monte pas`);
-  const shifted = byId(simulate(prep, { farRightShift: -5 }));
+  const shifted = byId(simulate(prep, { rnShift: -5 }));
   if (!(shifted[lepen].p_win < base[lepen].p_win - 0.03)) errors.push(`glissement −5 : ${lepen} ne baisse pas (${pts(base[lepen].p_win)} → ${pts(shifted[lepen].p_win)})`);
   const fixed = byId(simulate(prep, { firstRoundFixed: true }));
   const top2 = [...lineup.candidates].sort((a, b) => b.mean - a.mean).slice(0, 2).map((c) => c.id);
@@ -111,7 +112,7 @@ for (const l of block.lineups) {
   const nudged = byId(simulate(prep, { means: { [second]: lineup.candidates[1].mean + 0.1 } }));
   const jump = Math.max(...ids.map((id) => Math.abs(nudged[id].p_win - base[id].p_win)));
   if (jump > 0.005) errors.push(`un mouvement de 0,1 point fait sauter une chance de ${pts(jump)} points`);
-  if (!isAtRest(lineup, {}) || isAtRest(lineup, { farRightShift: 1 })) errors.push('isAtRest : mauvais diagnostic');
+  if (!isAtRest(lineup, {}) || isAtRest(lineup, { rnShift: 1 })) errors.push('isAtRest : mauvais diagnostic');
 }
 
 for (const n of notes) console.log(`check:fr-pres-sim : ${n}`);

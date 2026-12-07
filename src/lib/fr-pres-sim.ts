@@ -23,6 +23,8 @@ export interface SimCandidate {
   mean: number;
   sd: number;
   sd_now: number | null;
+  /** Candidat FN/RN (Le Pen, Bardella), visé par la correction du second tour. Absent : préfixe rn_ ou fn_ (règle du moteur). */
+  rn?: boolean;
   published: { p_runoff: number; p_win: number };
 }
 
@@ -37,6 +39,8 @@ export interface SimDuel {
 export interface SimLineup {
   id: string;
   label: string;
+  /** Liste dérivée d'une liste sondée par le retrait d'un candidat. */
+  derived_from?: string;
   candidates: SimCandidate[];
   correlation: number[][];
   duels: SimDuel[];
@@ -62,6 +66,8 @@ export interface SimulatorBlock {
     default_confidence: number;
     clip: [number, number];
     win_threshold: number;
+    /** Lien entre les deux tours : non porté par fr_pres_sim_v1, le bloc est refusé s'il est actif. */
+    link_first_round?: boolean;
   };
   exits: SimExit[];
   lineups: SimLineup[];
@@ -78,15 +84,16 @@ export const DEFAULT_RALLIES: Record<string, Rally> = {
   greens_tondelier: { to: 'left_melenchon', share: 0.6 },
 };
 
-export const FAR_RIGHT_BLOC = 'far_right';
+/** Règle du moteur : la correction du second tour vise le FN/RN seulement, pas Zemmour. */
+export const isRn = (c: SimCandidate): boolean => c.rn ?? /^(rn|fn)_/.test(c.id);
 
 export interface SimInput {
   /** Moyennes du premier tour par identifiant ; absent = moyenne publiée (après retraits). */
   means?: Record<string, number>;
   withdrawn?: string[];
   rallies?: Record<string, Rally>;
-  /** Points ajoutés au finaliste d'extrême droite dans tous ses duels. */
-  farRightShift?: number;
+  /** Points ajoutés au finaliste FN/RN dans tous ses duels contre un autre camp. */
+  rnShift?: number;
   /** Premier tour fixé aux moyennes : seule reste l'incertitude du second tour. */
   firstRoundFixed?: boolean;
 }
@@ -128,6 +135,7 @@ export function checkBlock(block: SimulatorBlock): string | null {
   if (!block || block.algorithm !== SIM_ALGORITHM) return `algorithme inconnu : ${block?.algorithm}`;
   const major = Number(String(block.schema_version).split('.')[0]);
   if (major !== SIM_SCHEMA_MAJOR) return `version de schéma inconnue : ${block.schema_version}`;
+  if (block.runoff.link_first_round) return 'lien entre les deux tours actif : non pris en charge par fr_pres_sim_v1';
   if (block.first_round.draw_space !== 'share') return `espace de tirage inconnu : ${block.first_round.draw_space}`;
   for (const l of block.lineups) {
     const k = l.candidates.length;
@@ -270,7 +278,8 @@ export function simulate(prep: Prepared, input: SimInput = {}): SimResult {
   const chol = cholesky(cov);
   const [lo, hi] = block.first_round.clip;
   const R = block.runoff;
-  const shift = R.mean_shift_rn + (input.farRightShift ?? 0);
+  const shift = R.mean_shift_rn + (input.rnShift ?? 0);
+  const rnFlag = cands.map(isRn);
 
   const kFull = full.length;
   const draw = new Float64Array(k);
@@ -359,12 +368,13 @@ export function simulate(prep: Prepared, input: SimInput = {}): SimResult {
     }
     let e = (100 * lt) / Math.max(lt + rt, 1e-9);
     if (duel.poll) e = duel.poll.blend * duel.poll.left_expressed + (1 - duel.poll.blend) * e;
-    const leftFR = cands[li].bloc === FAR_RIGHT_BLOC;
-    const rightFR = cands[ri].bloc === FAR_RIGHT_BLOC;
-    if (leftFR && !rightFR) e += shift;
-    else if (rightFR && !leftFR) e -= shift;
     e += R.sd_points * prep.eps[r];
     e = e < R.clip[0] ? R.clip[0] : e > R.clip[1] ? R.clip[1] : e;
+    // Correction FN/RN, après le bruit, comme le moteur ; seulement contre un autre camp.
+    if (shift !== 0 && rnFlag[li] !== rnFlag[ri]) {
+      e += rnFlag[li] ? shift : -shift;
+      e = e < R.clip[0] ? R.clip[0] : e > R.clip[1] ? R.clip[1] : e;
+    }
 
     // 4. Comptage, égalité partagée.
     const lw = e > R.win_threshold ? 1 : e === R.win_threshold ? 0.5 : 0;
@@ -405,7 +415,7 @@ export function simulate(prep: Prepared, input: SimInput = {}): SimResult {
 
 /** Rien n'a bougé : la page affiche alors les chiffres publiés. */
 export function isAtRest(lineup: SimLineup, input: SimInput): boolean {
-  if (input.withdrawn?.length || input.firstRoundFixed || (input.farRightShift ?? 0) !== 0) return false;
+  if (input.withdrawn?.length || input.firstRoundFixed || (input.rnShift ?? 0) !== 0) return false;
   for (const c of lineup.candidates) {
     const m = input.means?.[c.id];
     if (m !== undefined && Math.abs(m - c.mean) > 0.05) return false;
