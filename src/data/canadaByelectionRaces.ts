@@ -75,6 +75,7 @@ export const canadaByelectionRaces = {
 
   'rosemont-la-petite-patrie': {
     slug: 'rosemont-la-petite-patrie',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '24065',
     dataPath: 'canada-byelection-rosemont-la-petite-patrie',
     currentPage: 'canada',
@@ -144,6 +145,7 @@ export const canadaByelectionRaces = {
 
   'saint-hyacinthe-bagot-acton': {
     slug: 'saint-hyacinthe-bagot-acton',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '24066',
     dataPath: 'canada-byelection-saint-hyacinthe-bagot-acton',
     currentPage: 'canada',
@@ -210,6 +212,7 @@ export const canadaByelectionRaces = {
 
   'laurier-sainte-marie': {
     slug: 'laurier-sainte-marie',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '24037',
     dataPath: 'canada-byelection-laurier-sainte-marie',
     currentPage: 'canada',
@@ -273,6 +276,7 @@ export const canadaByelectionRaces = {
 
   'yorkton-melville': {
     slug: 'yorkton-melville',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '47014',
     dataPath: 'canada-byelection-yorkton-melville',
     currentPage: 'canada',
@@ -336,6 +340,7 @@ export const canadaByelectionRaces = {
 
   'brantford-brant-sud': {
     slug: 'brantford-brant-sud',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '35015',
     dataPath: 'canada-byelection-brantford-brant-sud',
     currentPage: 'canada',
@@ -408,6 +413,7 @@ export const canadaByelectionRaces = {
 
   'scarborough-nord': {
     slug: 'scarborough-nord',
+    liveEventId: 'fed-2026-12-07',
     ridingId: '35095',
     dataPath: 'canada-byelection-scarborough-nord',
     currentPage: 'canada',
