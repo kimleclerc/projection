@@ -27,8 +27,15 @@ interface Props {
   limit?: number;
   /** Petite ligne de source sous le tableau (date, nombre de sondages, simulations). */
   meta?: string;
+  /** Scrutin sans sièges (présidentielle) : la colonne `seats` porte une probabilité
+   *  0–1 affichée « 66 % », la barre de sièges et la ligne de majorité disparaissent,
+   *  l'ordre des lignes est celui donné. */
+  seatsKind?: 'count' | 'chance';
+  /** En-têtes propres à la page (sinon ceux du scrutin à sièges). */
+  labels?: { name?: string; seats?: string; chance?: string };
 }
-const { lang, rows, totalSeats, majority, chanceKind, market, meta, limit } = Astro.props;
+const { lang, rows, totalSeats, majority, chanceKind, market, meta, limit, seatsKind = 'count', labels = {} } = Astro.props;
+const noSeats = seatsKind === 'chance';
 
 const T = {
   en: { others: 'Others', vote: 'Vote share', party: 'Party', seats: 'Projected seats', range: 'Range', majority: 'Chance of a majority', largest: 'Chance of finishing first', line: (m: number, t: number) => `${m} seats for a majority, out of ${t}` },
@@ -46,7 +53,12 @@ const pct = (p?: number) => {
   const s = v > 99 ? '>99' : v < 1 ? '<1' : String(Math.round(v));
   return lang === 'en' ? `${s}%` : `${s} %`;
 };
-const sorted = [...rows].sort((a, b) => b.seats - a.seats);
+const fmtChance = (p: number) => {
+  const v = p * 100;
+  const s = v > 99 ? '>99' : v > 0 && v < 1 ? '<1' : String(Math.round(v));
+  return lang === 'en' ? `${s}%` : `${s} %`;
+};
+const sorted = noSeats ? [...rows] : [...rows].sort((a, b) => b.seats - a.seats);
 const tableRows: Row[] = limit && sorted.length > limit + 1
   ? [...sorted.slice(0, limit), {
       label: T.others,
@@ -63,29 +75,29 @@ const others = Math.max(0, totalSeats - shown.reduce((a, r) => a + r.seats, 0));
   <table>
     <thead>
       <tr>
-        <th scope="col">{T.party}</th>
-        <th scope="col" class="num">{T.seats}</th>
+        <th scope="col">{labels.name ?? T.party}</th>
+        <th scope="col" class="num">{labels.seats ?? T.seats}</th>
         {showRange && <th scope="col" class="num range">{T.range}</th>}
-        <th scope="col" class="num">{chanceKind === 'majority' ? T.majority : chanceKind === 'vote' ? T.vote : T.largest}</th>
+        <th scope="col" class="num">{labels.chance ?? (chanceKind === 'majority' ? T.majority : chanceKind === 'vote' ? T.vote : T.largest)}</th>
       </tr>
     </thead>
     <tbody>
       {tableRows.map((r) => (
         <tr>
           <th scope="row"><span class="sw" style={`background:${r.color}`}></span>{r.label.split(/(C\.-B\.)/).map((part) => part === 'C.-B.' ? <span class="nobr">{part}</span> : part)}</th>
-          <td class="num big" style={`color:${r.color}`}>{r.seats}</td>
+          <td class="num big" style={`color:${r.color}`}>{noSeats ? fmtChance(r.seats) : r.seats}</td>
           {showRange && <td class="num range">{r.low !== undefined ? `${r.low}–${r.high}` : ''}</td>}
           <td class="num big">{pct(r.chance)}</td>
         </tr>
       ))}
     </tbody>
   </table>
-  <div class="bar" role="img" aria-label={T.line(majority, totalSeats)}>
+  {!noSeats && <div class="bar" role="img" aria-label={T.line(majority, totalSeats)}>
     {shown.map((r) => <span style={`width:${(r.seats / totalSeats) * 100}%;background:${r.color}`}></span>)}
     {others > 0 && <span class="rest" style={`width:${(others / totalSeats) * 100}%`}></span>}
     <i style={`left:${(majority / totalSeats) * 100}%`}></i>
-  </div>
-  <p class="foot">{T.line(majority, totalSeats)}{meta ? ` · ${meta}` : ''}</p>
+  </div>}
+  {noSeats ? (meta && <p class="foot">{meta}</p>) : <p class="foot">{T.line(majority, totalSeats)}{meta ? ` · ${meta}` : ''}</p>}
   {market && (
     <p class="market"><a href={market.href} target="_blank" rel="noopener">{market.label}</a> : <strong>{market.value}</strong></p>
   )}

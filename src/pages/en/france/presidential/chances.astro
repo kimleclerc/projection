@@ -7,13 +7,12 @@ const d = latest as any;
 const top = d.presidency?.candidates?.[0];
 const who = top?.candidate_name ?? '';
 const n = (p: number) => Math.round(p * 100);
-const sims = new Intl.NumberFormat('en-CA').format(d.presidency?.n_simulations ?? 0);
 const canonical = 'https://vote-scope.com/en/france/presidential/chances/';
 ---
 
 <EditorialLayout
-  title="France 2027: Chances Out of 100 of Becoming President — Vote-Scope"
-  description={`${who}: ${n(top.p_win)} chances out of 100 of winning, ${n(top.p_runoff)} of reaching the runoff, across ${sims} simulated elections. Every candidate’s chances, and why reaching the runoff is not enough.`}
+  title="France 2027: Each Candidate’s Chances — Vote-Scope"
+  description={`Each candidate’s chances of reaching the runoff and winning France’s 2027 presidential election, from our simulations. ${who} wins in ${n(top.p_win)} cases out of 100.`}
   canonical={canonical}
   lang="en"
   currentPage="france"
@@ -22,7 +21,7 @@ const canonical = 'https://vote-scope.com/en/france/presidential/chances/';
   jsonLd={[{
     '@context': 'https://schema.org',
     '@type': 'Dataset',
-    name: 'France 2027: Chances Out of 100 of Becoming President',
+    name: 'France 2027: Each Candidate’s Chances',
     url: canonical,
     dateModified: d.meta.run_date,
     creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },

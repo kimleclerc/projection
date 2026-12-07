@@ -7,13 +7,12 @@ const d = latest as any;
 const top = d.presidency?.candidates?.[0];
 const who = top?.candidate_name ?? '';
 const n = (p: number) => Math.round(p * 100);
-const sims = new Intl.NumberFormat('fr-FR').format(d.presidency?.n_simulations ?? 0);
 const canonical = 'https://vote-scope.com/fr/france/presidentielle/chances/';
 ---
 
 <EditorialLayout
-  title="Présidentielle 2027 : chances sur 100 de devenir président — Vote-Scope"
-  description={`${who} : ${n(top.p_win)} chances sur 100 d’être élu, ${n(top.p_runoff)} d’atteindre le second tour, d’après ${sims} présidentielles simulées. Les chances de chaque candidat, et pourquoi aller au second tour ne suffit pas.`}
+  title="Présidentielle 2027 : les chances de chaque candidat — Vote-Scope"
+  description={`Chances de chaque candidat d’atteindre le second tour et de gagner la présidentielle de 2027, selon nos simulations. ${who} gagne dans ${n(top.p_win)} cas sur 100.`}
   canonical={canonical}
   lang="fr"
   currentPage="france"
@@ -22,7 +21,7 @@ const canonical = 'https://vote-scope.com/fr/france/presidentielle/chances/';
   jsonLd={[{
     '@context': 'https://schema.org',
     '@type': 'Dataset',
-    name: 'Présidentielle 2027 : chances sur 100 de devenir président',
+    name: 'Présidentielle 2027 : les chances de chaque candidat',
     url: canonical,
     dateModified: d.meta.run_date,
     creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
