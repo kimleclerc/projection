@@ -1,0 +1,34 @@
+---
+import EditorialLayout from '../../../../layouts/EditorialLayout.astro';
+import FrancePresidencyChances from '../../../../components/FrancePresidencyChances.astro';
+import latest from '../../../../../web_data/france-presidential/latest.json';
+
+const d = latest as any;
+const top = d.presidency?.candidates?.[0];
+const who = top?.candidate_name ?? '';
+const n = (p: number) => Math.round(p * 100);
+const sims = new Intl.NumberFormat('en-CA').format(d.presidency?.n_simulations ?? 0);
+const canonical = 'https://vote-scope.com/en/france/presidential/chances/';
+---
+
+<EditorialLayout
+  title="France 2027: Chances Out of 100 of Becoming President — Vote-Scope"
+  description={`${who}: ${n(top.p_win)} chances out of 100 of winning, ${n(top.p_runoff)} of reaching the runoff, across ${sims} simulated elections. Every candidate’s chances, and why reaching the runoff is not enough.`}
+  canonical={canonical}
+  lang="en"
+  currentPage="france"
+  ogImage="https://vote-scope.com/og/share/projection/france-presidential/en.png"
+  alternates={{ en: 'https://vote-scope.com/en/france/presidential/chances/', fr: 'https://vote-scope.com/fr/france/presidentielle/chances/', es: 'https://vote-scope.com/es/france/presidencial/probabilidades/' }}
+  jsonLd={[{
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: 'France 2027: Chances Out of 100 of Becoming President',
+    url: canonical,
+    dateModified: d.meta.run_date,
+    creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
+    publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
+    isAccessibleForFree: true,
+  }]}
+>
+  <FrancePresidencyChances locale="en" />
+</EditorialLayout>
