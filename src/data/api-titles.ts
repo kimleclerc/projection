@@ -15,6 +15,8 @@ export const API_TITLES: Record<string, T> = {
   'us-governor-2026': { fr: 'Projection des élections de gouverneurs 2026', es: 'Pronóstico de las elecciones a gobernador 2026' },
   'us-president-2028': { fr: 'Primaires présidentielles américaines 2028', es: 'Primarias presidenciales de EE. UU. 2028' },
   'fr-president-2027': { fr: 'Projection de la présidentielle française 2027', es: 'Pronóstico de la elección presidencial francesa 2027' },
+  'fr-president-2027-chances': { fr: 'Présidentielle française 2027 : les chances de chaque candidat', es: 'Presidencial francesa 2027: las probabilidades de cada candidato' },
+  'fr-president-2027-chances-history': { fr: 'Présidentielle française 2027 : les chances de chaque candidat, semaine après semaine', es: 'Presidencial francesa 2027: las probabilidades de cada candidato, semana a semana' },
   'nhl-2026': { fr: 'Projections LNH', es: 'Pronósticos de la NHL' },
   'mlb-2026': { fr: 'Projections MLB', es: 'Pronósticos de la MLB' },
   'ca-federal-polls': { fr: 'Archive des sondages fédéraux canadiens', es: 'Archivo de encuestas federales de Canadá' },
