@@ -81,7 +81,7 @@ const C = {
       ...rarer.map((r, i) => i > 0 ? `Même chose pour ${r.candidate_name} : second tour dans ${n100(r.p_runoff)} cas sur 100, victoire dans ${ifIn(r) ?? '?'} de ces cas sur 100, soit ${n100(r.p_win)} chances sur 100 au total.` : `${r.candidate_name} va moins souvent au second tour (${n100(r.p_runoff)} cas sur 100). Mais une fois au second tour, la victoire arrive dans ${ifIn(r) ?? '?'} cas sur 100. Au total, cela fait ${n100(r.p_win)} chances sur 100 de gagner l’élection.`),
     ] : [],
     methodTitle: 'Comment nous calculons ces chances',
-    methodBody: `Chaque simulation tire un premier tour à partir de notre moyenne de ${nPolls} sondages, avec l’incertitude qui reste d’ici au ${day(data.meta.election_date_first_round)}. Les deux premiers s’affrontent ensuite au second tour, avec les reports de voix mesurés et les sondages de second tour. Nous faisons ${nSims} simulations.`,
+    methodBody: `Chaque simulation tire un premier tour à partir de notre moyenne de ${nPolls} sondages, avec l’incertitude qui reste d’ici au ${day(data.meta.election_date_first_round)}. Les deux premiers s’affrontent ensuite au second tour, avec les reports de voix estimés et les sondages de second tour. Nous faisons ${nSims} simulations.`,
     methodBullets: [
       'La chance de gagner l’élection compte les simulations où le candidat atteint le second tour puis le remporte.',
       sd ? `Un duel de second tour peut encore bouger d’ici au ${day(data.meta.election_date_second_round)}. En 2017 et en 2022, certains duels testés en décembre ont varié de près de dix points avant avril. Nous laissons donc à chaque duel une marge d’incertitude de ${nf1.format(sd)} points (un écart-type).` : 'Un duel de second tour peut encore bouger de plusieurs points d’ici au vote.',
@@ -106,7 +106,7 @@ const C = {
       ...rarer.map((r, i) => i > 0 ? `The same goes for ${r.candidate_name}: runoff in ${n100(r.p_runoff)} cases out of 100, a win in ${ifIn(r) ?? '?'} of those out of 100, so ${n100(r.p_win)} chances out of 100 overall.` : `${r.candidate_name} reaches the runoff less often (${n100(r.p_runoff)} cases out of 100). Once there, though, they win ${ifIn(r) ?? '?'} out of 100, which adds up to ${n100(r.p_win)} chances out of 100 of winning the election.`),
     ] : [],
     methodTitle: 'How we calculate these chances',
-    methodBody: `Each simulation draws a first round from our average of ${nPolls} polls, with the uncertainty left until ${day(data.meta.election_date_first_round)}. The top two then meet in the runoff, using measured vote transfers and runoff polls. We run ${nSims} simulations.`,
+    methodBody: `Each simulation draws a first round from our average of ${nPolls} polls, with the uncertainty left until ${day(data.meta.election_date_first_round)}. The top two then meet in the runoff, using estimated vote transfers and runoff polls. We run ${nSims} simulations.`,
     methodBullets: [
       'The chance of winning the election counts the simulations in which a candidate reaches the runoff and then wins it.',
       sd ? `A runoff can still move before ${day(data.meta.election_date_second_round)}. In 2017 and 2022, some runoffs polled in December shifted by close to ten points before April. Each runoff therefore carries ${nf1.format(sd)} points of uncertainty (one standard deviation).` : 'A runoff can still move by several points before the vote.',
@@ -131,7 +131,7 @@ const C = {
       ...rarer.map((r, i) => i > 0 ? `Lo mismo ocurre con ${r.candidate_name}: segunda vuelta en ${n100(r.p_runoff)} casos de cada 100, victoria en ${ifIn(r) ?? '?'} de esos casos de cada 100, es decir ${n100(r.p_win)} probabilidades sobre 100 en total.` : `${r.candidate_name} llega menos a la segunda vuelta (${n100(r.p_runoff)} casos de cada 100). Pero cuando llega, gana en ${ifIn(r) ?? '?'} de cada 100, lo que suma ${n100(r.p_win)} probabilidades sobre 100 de ganar la elección.`),
     ] : [],
     methodTitle: 'Cómo calculamos estas probabilidades',
-    methodBody: `Cada simulación sortea una primera vuelta a partir de nuestro promedio de ${nPolls} encuestas, con la incertidumbre que queda hasta el ${day(data.meta.election_date_first_round)}. Los dos primeros se enfrentan después en la segunda vuelta, con las transferencias de voto medidas y las encuestas de segunda vuelta. Hacemos ${nSims} simulaciones.`,
+    methodBody: `Cada simulación sortea una primera vuelta a partir de nuestro promedio de ${nPolls} encuestas, con la incertidumbre que queda hasta el ${day(data.meta.election_date_first_round)}. Los dos primeros se enfrentan después en la segunda vuelta, con las transferencias de voto estimadas y las encuestas de segunda vuelta. Hacemos ${nSims} simulaciones.`,
     methodBullets: [
       'La probabilidad de ganar la elección cuenta las simulaciones en las que el candidato llega a la segunda vuelta y la gana.',
       sd ? `Una segunda vuelta todavía puede moverse antes del ${day(data.meta.election_date_second_round)}. En 2017 y 2022, algunos duelos medidos en diciembre variaron cerca de diez puntos antes de abril. Por eso cada duelo lleva ${nf1.format(sd)} puntos de incertidumbre (una desviación típica).` : 'Una segunda vuelta todavía puede moverse varios puntos antes de la votación.',
