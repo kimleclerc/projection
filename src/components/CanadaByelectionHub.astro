@@ -13,9 +13,12 @@ import StoryList from './StoryList.astro';
 import KeepDigging from './KeepDigging.astro';
 import RidingShareButton from '../islands/RidingShareButton.tsx';
 import QuantumDrawCard from './QuantumDrawCard.astro';
+import PageShareLinks from '../islands/lib/PageShareLinks.tsx';
 import { canadaByelections } from '../data/canadaByelections';
+import { canadaByelectionResults } from '../data/canadaByelectionResults';
 import { writSource, type ByelectionRaceLocale } from '../data/canadaByelectionRaces';
-import { byelectionSlate, nextByelectionDay, byelectionRunDate, chance } from '../lib/canada-byelection-slate';
+import { byelectionSlate, nextByelectionDay, byelectionRunDate, chance, label as partyLabelOf } from '../lib/canada-byelection-slate';
+import { partyMeta } from '../lib/riding-adapters/parties';
 import { longDate } from '../lib/format';
 
 interface Props {
@@ -80,6 +83,62 @@ const partyBits = byParty.map(([code, rows], i) => {
 });
 const flips = day.filter((r) => r.incumbent && r.incumbent !== r.party);
 
+// Résultats : dès qu'une journée de scrutin a ses chiffres, ils passent en tête
+// de page, avant les projections. Le vainqueur est le premier au dépouillement.
+const dayResults = next ? canadaByelectionResults[next.date] : undefined;
+const results = dayResults ? day.flatMap((r) => {
+  const res = dayResults.ridings[r.ridingId];
+  if (!res?.candidates.length) return [];
+  const [first, second] = res.candidates;
+  return [{
+    ...r,
+    winner: first,
+    winnerLabel: partyLabelOf(first.party, lang),
+    winnerColor: partyMeta('federal-ca', first.party).color,
+    second,
+    secondLabel: second ? partyLabelOf(second.party, lang) : '',
+    margin: second ? first.votes - second.votes : first.votes,
+    polls: res.polls,
+    complete: res.polls.reported >= res.polls.total,
+    gain: !!r.incumbent && r.incumbent !== first.party,
+    forecastRight: r.party === first.party,
+    source: res.sourceUrl.replace('{lang}', lang === 'fr' ? 'f' : 'e'),
+  }];
+}) : [];
+const hasResults = results.length > 0;
+const seatsBy = [...results.reduce((m, r) => m.set(r.winner.party, (m.get(r.winner.party) ?? 0) + 1), new Map<string, number>())]
+  .sort((a, b) => b[1] - a[1]);
+const SEAT: Record<ByelectionRaceLocale, (n: number) => string> = {
+  fr: (n) => `${word(n)} siège${n > 1 ? 's' : ''}`,
+  en: (n) => `${word(n)} seat${n > 1 ? 's' : ''}`,
+  es: (n) => `${word(n)} escaño${n > 1 ? 's' : ''}`,
+};
+const WIN: Record<ByelectionRaceLocale, (code: string) => string> = {
+  fr: (code) => (PLURAL[code]?.[0].startsWith('les') ? 'gagnent' : 'gagne'),
+  en: (code) => (PLURAL[code]?.[1].endsWith('s') ? 'win' : 'wins'),
+  es: (code) => (PLURAL[code]?.[2].startsWith('los') ? 'ganan' : 'gana'),
+};
+const tally = join(seatsBy.map(([code, n], i) => i === 0 ? `${cap(plural(code))} ${WIN[lang](code)} ${SEAT[lang](n)}` : `${plural(code)} ${SEAT[lang](n)}`));
+const gains = results.filter((r) => r.gain);
+// « au Bloc », « aux libéraux », « a los liberales », « al Bloque ».
+const fromParty = (code: string) => L(
+  `${PLURAL[code]?.[0].startsWith('les') ? 'aux' : 'au'} ${plural(code).replace(/^les? /, '')}`,
+  `from ${plural(code)}`,
+  `${PLURAL[code]?.[2].startsWith('los') ? 'a los' : 'al'} ${plural(code).replace(/^(el|los) /, '')}`,
+);
+// Un vainqueur, une proposition : « les libéraux prennent A aux conservateurs et B au Bloc ».
+const gainsByWinner = [...gains.reduce((m, g) => m.set(g.winner.party, [...(m.get(g.winner.party) ?? []), g]), new Map<string, typeof gains>())];
+const gainLine = gainsByWinner.map(([code, list]) => {
+  const verb = L(PLURAL[code]?.[0].startsWith('les') ? 'prennent' : 'prend', PLURAL[code]?.[1].endsWith('s') ? 'take' : 'takes', PLURAL[code]?.[2].startsWith('los') ? 'arrebatan' : 'arrebata');
+  return `${cap(plural(code))} ${verb} ${join(list.map((g) => `${g.name} ${fromParty(g.incumbent!)}`))}.`;
+}).join(' ');
+const nRight = results.filter((r) => r.forecastRight).length;
+const fmtPct = (v: number) => {
+  const s = v.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return lang === 'en' ? `${s}%` : `${s} %`;
+};
+const fmtInt = (v: number) => v.toLocaleString(loc);
+
 const nDay = day.length;
 const t = {
   title: next
@@ -122,6 +181,53 @@ const t = {
   track: L('Bilan des prévisions', 'Track record', 'Historial'),
   shareTitle: L('Partielles fédérales', 'Federal by-elections', 'Parciales federales'),
 };
+
+// Strings of the results module. With results in, the page's title, description
+// and one-sentence answer describe what happened, not what was expected.
+const rt = {
+  heading: next ? L(`Résultats du ${longDate(next.date, lang)}`, `Results, ${longDate(next.date, lang)}`, `Resultados del ${longDate(next.date, lang)}`) : '',
+  thWinner: L('Élu', 'Winner', 'Ganador'),
+  thPct: L('Voix', 'Vote', 'Votos'),
+  thMargin: L('Avance', 'Margin', 'Ventaja'),
+  thPolls: L('Bureaux', 'Polls', 'Mesas'),
+  thVs: L('Par rapport à 2025', 'Compared with 2025', 'Respecto a 2025'),
+  gain: (code: string) => L(`Pris ${fromParty(code)}`, `Gain ${fromParty(code)}`, `Arrebatado ${fromParty(code)}`),
+  hold: L('Conservé', 'Hold', 'Retenido'),
+  ahead: (who: string, party: string) => L(`devant ${who} (${party})`, `ahead of ${who} (${party})`, `por delante de ${who} (${party})`),
+  votes: L('voix', 'votes', 'votos'),
+  forecast: nRight === results.length
+    ? L(`Notre favori l’a emporté dans les ${word(results.length)} circonscriptions.`, `Our favourite won in all ${word(results.length)} ridings.`, `Nuestro favorito ganó en las ${word(results.length)} circunscripciones.`)
+    : L(`Notre favori l’a emporté dans ${word(nRight)} des ${word(results.length)} circonscriptions.`, `Our favourite won in ${word(nRight)} of the ${word(results.length)} ridings.`, `Nuestro favorito ganó en ${word(nRight)} de las ${word(results.length)} circunscripciones.`),
+  meta: dayResults ? ((hh: number, mm: string) => L(
+    `Résultats préliminaires d’Élections Canada, relevés le ${longDate(dayResults.asOf.slice(0, 10), lang)} à ${hh} h ${mm} HE. Les résultats officiels viendront après la validation.`,
+    `Preliminary results from Elections Canada, as of ${hh % 12 || 12}:${mm} ${hh < 12 ? "a.m." : "p.m."} ET on ${longDate(dayResults.asOf.slice(0, 10), lang)}. Official results follow validation.`,
+    `Resultados preliminares de Elections Canada, a ${hh === 1 ? "la" : "las"} ${hh}:${mm} h (hora del Este) del ${longDate(dayResults.asOf.slice(0, 10), lang)}. Los resultados oficiales llegarán tras la validación.`))(Number(dayResults.asOf.slice(11, 13)), dayResults.asOf.slice(14, 16)) : '',
+  source: L('Élections Canada', 'Elections Canada', 'Elections Canada'),
+  forecastHeading: L('Nos projections d’avant le scrutin', 'Our forecasts before the vote', 'Nuestras proyecciones antes de la votación'),
+  shareTitle: L('Résultats des partielles fédérales', 'Federal by-election results', 'Resultados de las parciales federales'),
+  foot: L('Résultats préliminaires · Élections Canada', 'Preliminary results · Elections Canada', 'Resultados preliminares · Elections Canada'),
+};
+if (hasResults && next) {
+  t.title = L(`Résultats des partielles fédérales du ${longDate(next.date, lang)} — Vote-Scope`,
+    `Canada federal by-election results, ${longDate(next.date, lang)} — Vote-Scope`,
+    `Resultados de las elecciones parciales federales del ${longDate(next.date, lang)} — Vote-Scope`);
+  t.description = `${tally}. ` + results.map((x) => `${x.name} : ${x.winner.name} (${x.winnerLabel}, ${fmtPct(x.winner.pct)})`).join(' ; ').replace(/ : /g, lang === 'fr' ? ' : ' : ': ') + '.';
+  t.promise = `${tally}.`;
+  t.answer = gainLine;
+}
+const shareText = hasResults ? `${rt.shareTitle} — ${tally}.` : t.title.replace(' — Vote-Scope', '');
+const resultsSharePayload = hasResults && next ? {
+  card: 'slate' as const,
+  slug: `partielles-resultats-${next.date}`,
+  jurisdiction: 'canada-byelection',
+  title: rt.shareTitle,
+  heading: `${tally}.`,
+  rows: results.map((x) => ({ name: x.name, where: x.winner.name, fav: x.winnerLabel, color: x.winnerColor, p: fmtPct(x.winner.pct) })),
+  thFav: rt.thWinner,
+  thP: rt.thPct,
+  voteDay: next.date,
+  foot: rt.foot,
+} : null;
 
 const sharePayload = next ? {
   card: 'slate' as const,
@@ -180,9 +286,40 @@ const fmtShare = (v: number) => {
   <article class="byhub" data-content-area>
     <PageHeader title={t.h1} promise={t.promise} question={t.answer} preferredSourceLocale={lang} />
 
+    {hasResults && (
+      <section class="container byhub-block" id="results" aria-labelledby="byhub-results">
+        <h2 id="byhub-results">{rt.heading}</h2>
+        <div class="table-scroll">
+          <table class="byhub-table byhub-results">
+            <thead>
+              <tr><th>{t.thRiding}</th><th>{rt.thWinner}</th><th class="num">{rt.thPct}</th><th class="num byhub-margin">{rt.thMargin}</th><th class="byhub-vs">{rt.thVs}</th><th class="num byhub-polls">{rt.thPolls}</th></tr>
+            </thead>
+            <tbody>
+              {results.map((x) => (
+                <tr>
+                  <th scope="row"><a class="vs-link" href={x.href}>{x.name}</a><span class="byhub-sub">{x.province}</span></th>
+                  <td>
+                    <span class="byhub-winner"><span class="dot" style={`background:${x.winnerColor}`} aria-hidden="true"></span><strong>{x.winner.name}</strong></span>
+                    <span class="byhub-sub">{x.winnerLabel}{x.second ? ` · ${rt.ahead(x.second.name, x.secondLabel)}` : ''}</span>
+                  </td>
+                  <td class="num byhub-big">{fmtPct(x.winner.pct)}</td>
+                  <td class="num byhub-margin">{fmtInt(x.margin)}<span class="byhub-sub">{rt.votes}</span></td>
+                  <td class="byhub-vs">{x.gain ? <span class="byhub-gain"><span class="dot" style={`background:${x.winnerColor}`} aria-hidden="true"></span>{rt.gain(x.incumbent!)}</span> : rt.hold}</td>
+                  <td class="num byhub-polls"><a href={x.source} rel="noopener">{x.polls.reported}/{x.polls.total}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="vs-meta">{rt.forecast} {rt.meta}</p>
+        <PageShareLinks client:idle locale={lang} text={shareText} anchor="results" />
+        {resultsSharePayload && <RidingShareButton client:idle lang={lang} payload={resultsSharePayload} />}
+      </section>
+    )}
+
     {next && (
       <section class="container byhub-block" id="forecast" aria-labelledby="byhub-day">
-        <h2 id="byhub-day">{t.dayHeading}</h2>
+        <h2 id="byhub-day">{hasResults ? rt.forecastHeading : t.dayHeading}</h2>
         <div class="table-scroll">
           <table class="byhub-table">
             <thead>
@@ -247,7 +384,18 @@ const fmtShare = (v: number) => {
   .byhub-sub { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--ink-3); }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
   .byhub-block .vs-meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .byhub-winner { display: inline-flex; align-items: center; }
+  .byhub-results tbody td { font-size: 16px; }
+  .byhub-margin .byhub-sub { display: inline; margin-left: 4px; }
+  .byhub-gain { display: inline-flex; align-items: center; font-weight: 600; }
+  .byhub-polls a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  .byhub-block :global(.page-share) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .byhub-block :global(.page-share .copy-link) { min-height: 36px; font-size: 13px; text-decoration: none; }
+  @media (max-width: 900px) {
+    .byhub-polls, .byhub-margin { display: none; }
+  }
   @media (max-width: 640px) {
+    .byhub-vs { display: none; }
     .byhub-held, .byhub-share { display: none; }
     .byhub-table { font-size: 16px; }
   }

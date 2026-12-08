@@ -14,6 +14,7 @@ type Lang = 'fr' | 'en' | 'es';
 
 export interface SlateRow {
   slug: string;
+  ridingId: string;
   name: string;
   province: string;
   href: string;
@@ -38,7 +39,7 @@ const PROVINCE: Record<string, Record<Lang, string>> = {
   MB: { fr: 'Manitoba', en: 'Manitoba', es: 'Manitoba' },
 };
 
-const label = (code: string, lang: Lang) => partyName({ ...partyMeta('federal-ca', code), party: code }, lang);
+export const label = (code: string, lang: Lang) => partyName({ ...partyMeta('federal-ca', code), party: code }, lang);
 
 export function byelectionSlate(lang: Lang): SlateRow[] {
   return (Object.values(canadaByelectionRaces) as ByelectionRaceConfig[])
@@ -48,6 +49,7 @@ export function byelectionSlate(lang: Lang): SlateRow[] {
       const fav = o.parties.find((x) => x.party === o.favorite);
       return {
         slug: r.slug,
+        ridingId: r.ridingId,
         name: r.ridingName?.[lang] ?? (indexSource as any).pending?.find((e: any) => e.slug === o.slug)?.riding_name_fr ?? r.slug,
         province: PROVINCE[r.province]?.[lang] ?? r.province,
         href: r.paths[lang],
