@@ -137,3 +137,10 @@ export async function renderFranceRacePng(fmt: 'wide' | 'square' | 'story', lang
   const { w, h } = SIZE[fmt];
   return toPng(franceRaceCard(fmt, lang, payload), w, h);
 }
+
+/** France : les chances de chaque candidat (page des chances). */
+export async function renderChancesPng(fmt: 'wide' | 'square' | 'story', lang: Lang, payload: import('./cards').ChancesCardInput): Promise<Blob> {
+  const { chancesCard, SIZE } = await import('./cards');
+  const { w, h } = SIZE[fmt];
+  return toPng(chancesCard(fmt, lang, payload), w, h);
+}

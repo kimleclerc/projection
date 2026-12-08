@@ -1,11 +1,11 @@
 ---
 import EditorialLayout from '../../../../layouts/EditorialLayout.astro';
 import FrancePresidencyChances from '../../../../components/FrancePresidencyChances.astro';
-import latest from '../../../../../web_data/france-presidential/latest.json';
+import chances from '../../../../../web_data/france-presidential/chances.json';
 
-const d = latest as any;
-const top = d.presidency?.candidates?.[0];
-const who = top?.candidate_name ?? '';
+const d = chances as any;
+const top = [...(d.candidates ?? [])].sort((a: any, b: any) => b.p_win - a.p_win)[0];
+const who = top?.name ?? '';
 const n = (p: number) => Math.round(p * 100);
 const canonical = 'https://vote-scope.com/fr/france/presidentielle/chances/';
 ---
@@ -16,7 +16,7 @@ const canonical = 'https://vote-scope.com/fr/france/presidentielle/chances/';
   canonical={canonical}
   lang="fr"
   currentPage="france"
-  ogImage="https://vote-scope.com/og/share/projection/france-presidential/fr.png"
+  ogImage="https://vote-scope.com/og/share/chances/france-presidential/fr.png"
   alternates={{ en: 'https://vote-scope.com/en/france/presidential/chances/', fr: 'https://vote-scope.com/fr/france/presidentielle/chances/', es: 'https://vote-scope.com/es/france/presidencial/probabilidades/' }}
   jsonLd={[{
     '@context': 'https://schema.org',
@@ -27,6 +27,10 @@ const canonical = 'https://vote-scope.com/fr/france/presidentielle/chances/';
     creator: { '@type': 'Person', name: 'Kim Leclerc', url: 'https://kimleclerc.ca' },
     publisher: { '@type': 'Organization', name: 'Vote-Scope', url: 'https://vote-scope.com' },
     isAccessibleForFree: true,
+    distribution: [
+      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://vote-scope.com/web_data/france-presidential/chances.json' },
+      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://vote-scope.com/web_data/france-presidential/chances_history.json' },
+    ],
   }]}
 >
   <FrancePresidencyChances locale="fr" />

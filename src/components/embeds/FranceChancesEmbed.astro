@@ -1,0 +1,50 @@
+---
+// Intégration (iframe) des chances présidentielles : le tableau des chances et la
+// courbe hebdomadaire, mêmes chiffres que la page (src/lib/fr-chances).
+import Embed from '../../layouts/Embed.astro';
+import ResultsTable from '../ResultsTable.astro';
+import FranceChancesHistory from '../FranceChancesHistory.astro';
+import chancesJson from '../../../web_data/france-presidential/chances.json';
+import historyJson from '../../../web_data/france-presidential/chances_history.json';
+import { chanceRows, n100, CHANCES_PATHS } from '../../lib/fr-chances';
+import type { Locale } from '../../lib/fr-pres';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const chances = chancesJson as any;
+const rows = chanceRows(chances);
+const lead = rows[0];
+const L = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : 'en-CA';
+const day = new Date(`${chances.meta.run_date}T12:00:00Z`).toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const T = {
+  fr: { title: 'Présidentielle 2027 : les chances de chaque candidat — Vote-Scope', h: 'Présidentielle 2027 : les chances de chaque candidat', a: lead ? `${lead.name} gagne dans ${n100(lead.pWin, locale)} cas sur 100.` : '', name: 'Candidat', runoff: 'Second tour', win: 'Élection', meta: `Toutes les listes de candidats testées, pondérées par le nombre de sondages récents · ${day}` },
+  en: { title: 'France 2027: each candidate’s chances — Vote-Scope', h: 'France 2027: each candidate’s chances', a: lead ? `${lead.name} wins in ${n100(lead.pWin, locale)} cases out of 100.` : '', name: 'Candidate', runoff: 'Runoff', win: 'Wins', meta: `All candidate lineups tested, weighted by the number of recent polls · ${day}` },
+  es: { title: 'Presidencial francesa 2027: probabilidades — Vote-Scope', h: 'Presidencial francesa 2027: las probabilidades de cada candidato', a: lead ? `${lead.name} gana en ${n100(lead.pWin, locale)} casos de cada 100.` : '', name: 'Candidato', runoff: 'Segunda vuelta', win: 'Gana', meta: `Todas las listas de candidatos probadas, ponderadas por el número de encuestas recientes · ${day}` },
+}[locale];
+---
+<Embed title={T.title} lang={locale} backPath={CHANCES_PATHS[locale]}>
+  <div class="fce">
+    <h2>{T.h}</h2>
+    {T.a && <p class="fce-answer">{T.a}</p>}
+    <ResultsTable
+      lang={locale}
+      rows={rows.slice(0, 7).map((r) => ({ label: r.name, color: r.color, seats: r.pRunoff, chance: r.pWin }))}
+      totalSeats={1}
+      majority={1}
+      chanceKind="majority"
+      seatsKind="chance"
+      labels={{ name: T.name, seats: T.runoff, chance: T.win }}
+      meta={T.meta}
+    />
+    <div class="fce-chart">
+      <FranceChancesHistory locale={locale} history={historyJson} chances={chances} compact />
+    </div>
+  </div>
+</Embed>
+
+<style>
+  .fce { max-width: 760px; margin: 0 auto; }
+  .fce h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .fce-answer { margin: 0 0 12px; font-size: 17px; font-weight: 700; }
+  .fce-chart { margin-top: 16px; }
+</style>

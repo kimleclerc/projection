@@ -1339,3 +1339,50 @@ export function budgetCard(fmt: Format, lang: Lang, d: BudgetCardInput): Node {
     ...rows);
   return frame(fmt, lang, d.title, '', body, d.foot);
 }
+
+// ------------------------------------------------------------------ présidentielle française : chances
+
+export interface ChancesCardInput {
+  rows: { name: string; color: string; pWin: number; pRunoff: number }[];
+  runDate: string;
+  /** Chances de gagner du favori, une valeur par semaine, de la plus ancienne à la plus récente. */
+  trend?: number[];
+}
+
+const CHANCES_T = {
+  fr: { title: 'Présidentielle française 2027', when: '18 avril 2027', q: (n: string, p: string) => `${n} gagne dans ${p} cas sur 100`, sub: 'Selon nos simulations à partir des sondages publiés', who: 'Candidat', win: 'Élu, sur 100', runoff: 'Second tour', trend: (n: string) => `Chances de ${n} d’être élu, semaine après semaine depuis octobre 2025`, foot: (d: string) => `Chances du ${d}` },
+  en: { title: '2027 French presidential election', when: 'April 18, 2027', q: (n: string, p: string) => `${n} wins in ${p} cases out of 100`, sub: 'According to our simulations from published polls', who: 'Candidate', win: 'Wins, of 100', runoff: 'Runoff', trend: (n: string) => `${n}’s chances of winning, week by week since October 2025`, foot: (d: string) => `Chances as of ${d}` },
+  es: { title: 'Presidencial francesa 2027', when: '18 de abril de 2027', q: (n: string, p: string) => `${n} gana en ${p} casos de cada 100`, sub: 'Según nuestras simulaciones a partir de las encuestas publicadas', who: 'Candidato', win: 'Gana, de 100', runoff: 'Segunda vuelta', trend: (n: string) => `Probabilidades de ${n} de ganar, semana a semana desde octubre de 2025`, foot: (d: string) => `Probabilidades del ${d}` },
+} as const;
+
+const of100 = (p: number) => { const v = p * 100; return v > 0 && v < 1 ? '<1' : v > 99 ? '>99' : String(Math.round(v)); };
+
+/** Les chances de chaque candidat : élu (grand chiffre), second tour (petit), toutes listes de candidats réunies. */
+export function chancesCard(fmt: Format, lang: Lang, d: ChancesCardInput): Node {
+  const t = CHANCES_T[lang];
+  const big = fmt !== 'wide';
+  const story = fmt === 'story';
+  const rows = d.rows.filter((r) => r.pWin >= 0.01).slice(0, story ? 6 : big ? 5 : 4);
+  const lead = d.rows[0];
+  const row = (r: ChancesCardInput['rows'][number]) => h('div', { alignItems: 'center', borderBottom: `1px solid ${RULE}`, padding: story ? '24px 0' : big ? '16px 0' : '8px 0' },
+    h('div', { width: 8, height: big ? 44 : 32, backgroundColor: r.color, marginRight: 14 }),
+    h('div', { flexGrow: 1, fontSize: big ? 32 : 26, fontWeight: 700 }, r.name),
+    h('div', { width: 210, justifyContent: 'flex-end', fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: big ? 64 : 50, lineHeight: 1, color: r.color }, of100(r.pWin)),
+    h('div', { width: 190, justifyContent: 'flex-end', fontSize: big ? 26 : 22, fontWeight: 600, color: INK_3 }, of100(r.pRunoff)));
+  const head = h('div', { alignItems: 'center', borderBottom: `1px solid ${INK}`, paddingBottom: 6, fontSize: big ? 18 : 15, fontWeight: 600, color: INK_3 },
+    h('div', { flexGrow: 1, marginLeft: 22 }, t.who),
+    h('div', { width: 210, justifyContent: 'flex-end' }, t.win),
+    h('div', { width: 190, justifyContent: 'flex-end' }, t.runoff));
+  // Courbe du favori : barres fines, une par semaine, à la couleur de son bloc.
+  const trend = (d.trend ?? []).slice(-60);
+  const spark = trend.length > 4 && big
+    ? [h('div', { fontSize: story ? 22 : 17, fontWeight: 600, color: INK_3, marginTop: story ? 40 : 20, marginBottom: 8 }, t.trend(lead?.name ?? '')),
+       h('div', { alignItems: 'flex-end', height: story ? 150 : 90, borderBottom: `1px solid ${INK_3}` },
+        ...trend.map((v) => h('div', { flexGrow: 1, marginRight: 2, height: Math.max(2, Math.round(v * (story ? 150 : 90))), backgroundColor: lead?.color ?? INK })))]
+    : [];
+  const body = h('div', { flexDirection: 'column', flexGrow: 1, justifyContent: fmt === 'wide' ? 'flex-start' : 'center', paddingTop: big ? 10 : 14 },
+    h('div', { fontSize: story ? 64 : big ? 52 : 40, fontWeight: 700, lineHeight: 1.05 }, lead ? t.q(lead.name, of100(lead.pWin)) : t.title),
+    h('div', { fontSize: big ? 24 : 20, fontWeight: 600, color: INK_2, marginTop: 8, marginBottom: big ? 28 : 14 }, t.sub),
+    head, ...rows.map(row), ...spark);
+  return frame(fmt, lang, t.title, t.when, body, t.foot(longDate(d.runDate, lang)));
+}

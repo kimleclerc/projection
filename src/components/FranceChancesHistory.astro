@@ -1,0 +1,155 @@
+---
+/**
+ * Évolution des chances de gagner la présidentielle, semaine par semaine
+ * (chances_history.json). SVG dessiné au build, sans script : une courbe par
+ * candidat passé au-dessus de 4 chances sur 100, son nom au bout de la courbe.
+ * Le tableau des valeurs suit, replié, pour les lecteurs d'écran et la copie.
+ */
+import { historySeries, short100 } from '../lib/fr-chances';
+import type { Locale } from '../lib/fr-pres';
+
+interface Props { locale: Locale; history: any; chances: any; compact?: boolean }
+const { locale, history, chances, compact = false } = Astro.props;
+
+const series = historySeries(history, chances);
+const dates: string[] = ((history?.points ?? []) as any[]).map((p) => p.date);
+const L = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : 'en-CA';
+
+const W = 720;
+const H = compact ? 260 : 340;
+const PAD = { top: 14, right: 118, bottom: 30, left: 34 };
+const iw = W - PAD.left - PAD.right;
+const ih = H - PAD.top - PAD.bottom;
+const t0 = dates.length ? Date.parse(`${dates[0]}T00:00:00Z`) : 0;
+const t1 = dates.length ? Date.parse(`${dates[dates.length - 1]}T00:00:00Z`) : 1;
+const x = (iso: string) => PAD.left + ((Date.parse(`${iso}T00:00:00Z`) - t0) / Math.max(1, t1 - t0)) * iw;
+const y = (p: number) => PAD.top + (1 - p) * ih;
+const path = (pts: { date: string; p: number }[]) =>
+  pts.map((pt, i) => `${i ? 'L' : 'M'}${x(pt.date).toFixed(1)},${y(pt.p).toFixed(1)}`).join('');
+
+// Repères du mois : le 1er de chaque mois couvert, un sur deux si la série est longue.
+const months: string[] = [];
+if (dates.length) {
+  const d = new Date(`${dates[0]}T00:00:00Z`);
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  while (d.getTime() <= t1) {
+    months.push(d.toISOString().slice(0, 10));
+    d.setUTCMonth(d.getUTCMonth() + 1);
+  }
+}
+const step = months.length > 8 ? 2 : 1;
+const monthLabel = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const m = d.toLocaleDateString(L, { month: 'short', timeZone: 'UTC' }).replace('.', '');
+  return d.getUTCMonth() === 0 ? `${m} ${d.getUTCFullYear()}` : m;
+};
+
+// Étiquettes au bout des courbes, écartées d'au moins 15 px. Une courbe arrêtée
+// avant la fin (candidat retiré) garde son nom à son dernier point.
+const ends = series
+  .map((s) => {
+    const last = s.points[s.points.length - 1];
+    return { s, last, x: x(last.date), y: y(last.p), live: last.date === dates[dates.length - 1] };
+  })
+  .sort((a, b) => a.y - b.y);
+const live = ends.filter((e) => e.live);
+for (let i = 1; i < live.length; i++) live[i].y = Math.max(live[i].y, live[i - 1].y + 15);
+for (let i = live.length - 1; i >= 0; i--) {
+  live[i].y = Math.min(live[i].y, (i === live.length - 1 ? PAD.top + ih + 4 : live[i + 1].y - 15));
+}
+
+const T = {
+  fr: { title: 'Chances de gagner, semaine après semaine', axis: 'sur 100', caption: 'Chaque point refait le calcul d’aujourd’hui avec les seuls sondages publiés à cette date.', table: 'Voir les valeurs', date: 'Semaine du' },
+  en: { title: 'Chances of winning, week by week', axis: 'out of 100', caption: 'Each point reruns today’s model with only the polls published by that date.', table: 'Show the values', date: 'Week of' },
+  es: { title: 'Probabilidades de ganar, semana a semana', axis: 'de 100', caption: 'Cada punto repite el cálculo de hoy solo con las encuestas publicadas en esa fecha.', table: 'Ver los valores', date: 'Semana del' },
+}[locale];
+const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(L, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+
+{series.length > 0 && dates.length > 1 && (
+  <figure class="vs-figure fch">
+    <figcaption class="fch-title">{T.title}</figcaption>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${T.title}. ${ends.filter((e) => e.live).map((e) => `${e.s.name} ${short100(e.last.p)}`).join(', ')}`}>
+      {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+        <g>
+          <line x1={PAD.left} x2={PAD.left + iw} y1={y(v)} y2={y(v)} class={v === 0 ? 'fch-base' : 'fch-grid'} />
+          <text x={PAD.left - 6} y={y(v) + 4} text-anchor="end" class="fch-tick">{Math.round(v * 100)}</text>
+        </g>
+      ))}
+      {months.filter((_, i) => i % step === 0).map((m) => (
+        <g>
+          <line x1={x(m)} x2={x(m)} y1={PAD.top + ih} y2={PAD.top + ih + 4} class="fch-base" />
+          <text x={x(m)} y={H - 10} text-anchor="middle" class="fch-tick">{monthLabel(m)}</text>
+        </g>
+      ))}
+      {series.map((s) => (
+        <path d={path(s.points)} fill="none" stroke={s.color} stroke-width="2.5" stroke-dasharray={s.dashed ? '6 4' : undefined} stroke-linejoin="round" />
+      ))}
+      {ends.map((e) => (
+        <g>
+          <circle cx={e.x} cy={y(e.last.p)} r="3" fill={e.s.color} />
+          {e.live
+            ? <text x={e.x + 8} y={e.y + 4} class="fch-label" fill={e.s.color}>{`${e.s.shortName} ${short100(e.last.p)}`}</text>
+            : <text x={e.x} y={y(e.last.p) - 8} text-anchor="middle" class="fch-label fch-label-out" fill={e.s.color}>{e.s.shortName}</text>}
+        </g>
+      ))}
+    </svg>
+    <ul class="fch-legend">
+      {ends.map((e) => (
+        <li><span class={`fch-key${e.s.dashed ? ' fch-key-dash' : ''}`} style={`color:${e.s.color}`}></span>{e.s.shortName}{e.live ? ` ${short100(e.last.p)}` : ''}</li>
+      ))}
+    </ul>
+    <p class="vs-meta fch-axis">{T.axis} · {T.caption}</p>
+    {!compact && (
+      <details class="fch-values">
+        <summary class="vs-link">{T.table}</summary>
+        <div class="fch-scroll">
+          <table>
+            <thead><tr><th scope="col">{T.date}</th>{series.map((s) => <th scope="col">{s.name}</th>)}</tr></thead>
+            <tbody>
+              {[...dates].reverse().map((d) => (
+                <tr>
+                  <th scope="row">{day(d)}</th>
+                  {series.map((s) => {
+                    const pt = s.points.find((p) => p.date === d);
+                    return <td>{pt ? short100(pt.p) : '—'}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )}
+  </figure>
+)}
+
+<style>
+  .fch { margin: 0; padding: 16px 16px 12px; }
+  .fch-title { margin: 0 0 8px; font-size: 19px; font-weight: 700; }
+  .fch svg { display: block; width: 100%; height: auto; }
+  .fch-grid { stroke: var(--rule); stroke-width: 1; }
+  .fch-base { stroke: var(--ink-3); stroke-width: 1; }
+  .fch-tick { fill: var(--ink-3); font-size: 12px; font-weight: 600; }
+  .fch-label { font-size: 13px; font-weight: 700; }
+  .fch-label-out { font-weight: 600; }
+  .fch-axis { margin: 8px 0 0; }
+  .fch-legend { display: none; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; }
+  .fch-key { display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 3px solid currentColor; }
+  .fch-key-dash { border-top-style: dashed; }
+  /* Sur téléphone, le SVG est réduit de moitié : les étiquettes au bout des
+     courbes deviennent illisibles, la légende HTML prend le relais. */
+  @media (max-width: 560px) {
+    .fch-label { display: none; }
+    .fch-tick { font-size: 17px; }
+    .fch-legend { display: flex; }
+  }
+  .fch-values { margin-top: 12px; }
+  .fch-values summary { cursor: pointer; font-size: 14px; }
+  .fch-scroll { max-height: 360px; overflow: auto; margin-top: 8px; }
+  .fch-values table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .fch-values th, .fch-values td { padding: 4px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+  .fch-values th[scope='row'], .fch-values thead th:first-child { text-align: left; }
+  .fch-values thead th { position: sticky; top: 0; background: var(--paper); font-weight: 600; color: var(--ink-3); }
+</style>

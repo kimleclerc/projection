@@ -2,91 +2,126 @@
 /**
  * Présidentielle 2027 : chances d'aller au second tour et d'être élu.
  * Gabarit « Fiche de scrutin (projection) » de docs/DESIGN.md §7 : PageHeader avec la
- * réponse, ResultsTable, un bloc de lecture, MethodologyNote.
+ * réponse, ResultsTable, partage, évolution, lecture, duels, listes, MethodologyNote.
  *
- * Données : bloc `presidency` de web_data/france-presidential/latest.json
- * (run_fr_pres_pipeline.py). Les chances sont comptées simulation par simulation
- * dans la liste de candidats par défaut ; les listes ne sont pas pondérées entre
- * elles, la fourchette d'une liste à l'autre est donnée dans la méthode.
+ * Données : web_data/france-presidential/chances.json (chances agrégées sur les
+ * listes de candidats, pondérées par le nombre de sondages récents) et
+ * chances_history.json (une semaine par point, sans regard vers l'avant), écrits
+ * par run_fr_pres_pipeline.py et build_fr_pres_chances_history.py.
  */
+import '../styles/france-race-tracker.css';
 import JurisdictionNav from './JurisdictionNav.astro';
 import PageHeader from './PageHeader.astro';
 import ResultsTable from './ResultsTable.astro';
 import MethodologyNote from './MethodologyNote.astro';
-import latest from '../../web_data/france-presidential/latest.json';
-import { blocHex, type Locale } from '../lib/fr-pres';
+import FranceChancesHistory from './FranceChancesHistory.astro';
+import FranceChancesShare from '../islands/FranceChancesShare.tsx';
+import chancesJson from '../../web_data/france-presidential/chances.json';
+import historyJson from '../../web_data/france-presidential/chances_history.json';
+import { chanceRows, historySeries, topDuels, n100 as n100Of, short100 } from '../lib/fr-chances';
+import type { Locale } from '../lib/fr-pres';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 
-const data = latest as any;
-const pres = data.presidency as any;
+const chances = chancesJson as any;
+const history = historyJson as any;
+const meta = chances.meta;
+const method = chances.method;
 const L = locale === 'fr' ? 'fr-FR' : locale === 'es' ? 'es-ES' : 'en-CA';
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(L, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const nf1 = new Intl.NumberFormat(L, { maximumFractionDigits: 1 });
 const nf0 = new Intl.NumberFormat(L, { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat(L, { maximumFractionDigits: 1 });
+const n100 = (p: number) => n100Of(p, locale, nf0);
+const pct0 = (v: number) => `${nf0.format(Math.round(v))}${locale === 'en' ? '%' : ' %'}`;
 
-/** Nombre de cas sur 100, à l'unité ; « moins de 1 » et « plus de 99 » aux bords. */
-const n100 = (p: number) => {
-  const v = p * 100;
-  if (v < 0.5) return { fr: 'moins de 1', en: 'fewer than 1', es: 'menos de 1' }[locale];
-  if (v > 99.5) return { fr: 'plus de 99', en: 'more than 99', es: 'más de 99' }[locale];
-  return nf0.format(Math.round(v));
-};
-
-const rows = ((pres?.candidates ?? []) as any[]).filter((r) => r.p_runoff >= 0.005 || r.p_win >= 0.005);
+const rows = chanceRows(chances);
 const lead = rows[0];
 const challengers = rows.slice(1);
+const duels = topDuels(chances, 0.01);
+const lineups = ((chances.lineups ?? []) as any[]).filter((l) => l.weight > 0).sort((a, b) => b.weight - a.weight);
+const lineupRange = lead
+  ? lineups.map((l) => (l.candidates as any[]).find((c) => c.id === lead.id)?.p_win).filter((v): v is number => v != null)
+  : [];
+const leadMin = lineupRange.length ? Math.min(...lineupRange) : null;
+const leadMax = lineupRange.length ? Math.max(...lineupRange) : null;
 
 // Celui qui va le plus souvent au second tour après le favori, et ceux qui y vont
 // moins souvent mais gagnent plus souvent que lui. Lu dans les chiffres du jour.
-const often = [...challengers].sort((a, b) => b.p_runoff - a.p_runoff)[0];
+const often = [...challengers].sort((a, b) => b.pRunoff - a.pRunoff)[0];
 const rarer = often
   ? challengers
-      .filter((r) => r.p_runoff < often.p_runoff && r.p_win > often.p_win && n100(r.p_win) !== n100(often.p_win))
-      .sort((a, b) => b.p_win - a.p_win)
+      .filter((r) => r.pRunoff < often.pRunoff && r.pWin > often.pWin && n100(r.pWin) !== n100(often.pWin))
+      .sort((a, b) => b.pWin - a.pWin)
       .slice(0, 2)
   : [];
-const scenario = (data.scenarios as any[]).find((s) => s.scenario.scenario_id === pres?.scenario_id);
-const duelShare = (id: string) => {
-  const d = (scenario?.duels ?? []).find(
-    (x: any) => [x.duel_left_id, x.duel_right_id].includes(id) && [x.duel_left_id, x.duel_right_id].includes(lead?.candidate_id),
-  );
-  if (!d) return null;
-  return d.duel_left_id === id ? d.left_share_expressed_mean : d.right_share_expressed_mean;
-};
-const oftenShare = often ? duelShare(often.candidate_id) : null;
-const ifIn = (r: any) => (r.p_win_if_runoff == null ? null : n100(r.p_win_if_runoff));
+const duelWith = (id: string) => ((chances.duels ?? []) as any[]).find(
+  (d) => [d.left, d.right].includes(id) && [d.left, d.right].includes(lead?.id),
+);
+const oftenDuel = often ? duelWith(often.id) : null;
+const oftenShare = oftenDuel ? (oftenDuel.left === often.id ? oftenDuel.left_share_mean : 100 - oftenDuel.left_share_mean) : null;
+const ifIn = (r: { pWinIfRunoff: number | null }) => (r.pWinIfRunoff == null ? '?' : n100(r.pWinIfRunoff));
 
-const leadRange = lead?.range;
-const sd = pres?.runoff_sd_points;
-const nSims = new Intl.NumberFormat(L).format(pres?.n_simulations ?? 0);
-const nPolls = data.meta.n_first_round_polls;
-const listNames = String(pres?.scenario_label ?? '').split(' · ').join(', ');
-const pct0 = (v: number) => `${nf0.format(Math.round(v))}${locale === 'en' ? '%' : ' %'}`;
+// Évolution : le favori il y a 4 semaines et il y a 13 semaines (même série que le graphique).
+const points = (history.points ?? []) as any[];
+const at = (weeksBack: number) => points[Math.max(0, points.length - 1 - weeksBack)];
+const leadThen = (weeksBack: number) => (lead ? at(weeksBack)?.candidates?.[lead.id]?.p_win ?? null : null);
+const w4 = leadThen(4);
+const w13 = leadThen(13);
+const series = historySeries(history, chances);
+const lastDate = points[points.length - 1]?.date;
+const stopped = series.filter((s) => s.points[s.points.length - 1]?.date !== lastDate && s.points.length > 1);
+
+const nSims = new Intl.NumberFormat(L).format(meta.n_simulations ?? 0);
+const lastPoint = points[points.length - 1] ?? {};
+const nPolls = lastPoint.n_first_round_polls;
+const nRunoffPolls = lastPoint.n_runoff_polls;
+const sd = method.runoff_sd_points;
+const rnShift = method.runoff_rn_bias_correction;
+const prov = method.transfer_provenance ?? {};
+const firstDate = points[0]?.date;
 
 const C = {
   fr: {
     title: 'Présidentielle 2027 : les chances de chaque candidat',
     promise: 'Nous rejouons l’élection des milliers de fois à partir des sondages publiés. Pour chaque candidat, le tableau dit dans combien de cas sur 100 il atteint le second tour, et dans combien il gagne.',
-    answer: lead ? `${lead.candidate_name} gagne dans ${n100(lead.p_win)} cas sur 100 et atteint le second tour dans ${n100(lead.p_runoff)} cas sur 100.` : '',
+    answer: lead ? `${lead.name} gagne dans ${n100(lead.pWin)} cas sur 100 et atteint le second tour dans ${n100(lead.pRunoff)} cas sur 100.` : '',
     colName: 'Candidat',
     colRunoff: 'Second tour',
     colWin: 'Élection',
-    tableMeta: `Liste de candidats la plus testée par les instituts (avec ${listNames}) · mis à jour le ${day(data.meta.run_date)}`,
-    whyTitle: often ? `Pourquoi ${often.candidate_name} gagne si rarement` : '',
+    tableMeta: `Toutes les listes de candidats testées par les instituts, chacune pesant le nombre de sondages récents qui l’ont testée · mis à jour le ${day(meta.run_date)}`,
+    trendTitle: 'Comment ces chances ont évolué',
+    trend: lead && w4 != null && w13 != null
+      ? `Il y a quatre semaines, ${lead.name} gagnait dans ${n100(w4)} cas sur 100 ; il y a trois mois, dans ${n100(w13)} cas sur 100.`
+      : '',
+    stopped: stopped.map((s) => `La courbe de ${s.name} s’arrête le ${day(s.points[s.points.length - 1].date)}, dernière semaine où ce candidat figurait dans les listes testées par les instituts.`),
+    whyTitle: often ? `Pourquoi ${often.name} gagne si rarement` : '',
     why: often ? [
-      `${often.candidate_name} atteint le second tour dans ${n100(often.p_runoff)} cas sur 100, plus souvent que tous les autres candidats sauf ${lead.candidate_name}. La victoire n’arrive pourtant que dans ${n100(often.p_win)} cas sur 100.${oftenShare != null ? ` Face à ${lead.candidate_name}, les sondages de second tour lui donnent environ ${pct0(oftenShare)} des voix, et ce duel tourne en sa faveur dans ${ifIn(often) ?? '?'} cas sur 100.` : ''}`,
-      ...rarer.map((r, i) => i > 0 ? `Même chose pour ${r.candidate_name} : second tour dans ${n100(r.p_runoff)} cas sur 100, victoire dans ${ifIn(r) ?? '?'} de ces cas sur 100, soit ${n100(r.p_win)} chances sur 100 au total.` : `${r.candidate_name} va moins souvent au second tour (${n100(r.p_runoff)} cas sur 100). Mais une fois au second tour, la victoire arrive dans ${ifIn(r) ?? '?'} cas sur 100. Au total, cela fait ${n100(r.p_win)} chances sur 100 de gagner l’élection.`),
+      `${often.name} atteint le second tour dans ${n100(often.pRunoff)} cas sur 100, plus souvent que tous les autres candidats sauf ${lead.name}. La victoire n’arrive pourtant que dans ${n100(often.pWin)} cas sur 100.${oftenShare != null ? ` Face à ${lead.name}, notre estimation lui donne environ ${pct0(oftenShare)} des voix au second tour, et ce duel tourne en sa faveur dans ${ifIn(often)} cas sur 100.` : ''}`,
+      ...rarer.map((r, i) => i > 0 ? `Même chose pour ${r.name} : second tour dans ${n100(r.pRunoff)} cas sur 100, victoire dans ${ifIn(r)} de ces cas sur 100, soit ${n100(r.pWin)} chances sur 100 au total.` : `${r.name} va moins souvent au second tour (${n100(r.pRunoff)} cas sur 100). Mais une fois au second tour, la victoire arrive dans ${ifIn(r)} cas sur 100. Au total, cela fait ${n100(r.pWin)} chances sur 100 de gagner l’élection.`),
     ] : [],
+    duelsTitle: 'Les seconds tours les plus probables',
+    duelsCols: ['Second tour', 'Sur 100', 'Vainqueur', 'Sondages'],
+    duelsMeta: '« Sur 100 » : combien de simulations sur 100 donnent ce second tour. Le chiffre après le vainqueur : combien de fois sur 100 il gagne ce duel. « Sondages » compte les sondages de second tour publiés sur ce duel.',
+    lineupsTitle: 'Selon la liste de candidats',
+    lineupsBody: lead && leadMin != null && leadMax != null ? `Les instituts testent plusieurs listes de candidats. Selon la liste, ${lead.name} gagne dans ${n100(leadMin)} à ${n100(leadMax)} cas sur 100. Le chiffre du tableau en tête de page les réunit : chaque liste y pèse le nombre de sondages récents qui l’ont testée.` : '',
+    lineupsCols: ['Liste testée', 'Poids', lead ? `${lead.shortName}, sur 100` : ''],
+    shareTitle: 'Partager ces chances',
     methodTitle: 'Comment nous calculons ces chances',
-    methodBody: `Chaque simulation tire un premier tour à partir de notre moyenne de ${nPolls} sondages, avec l’incertitude qui reste d’ici au ${day(data.meta.election_date_first_round)}. Les deux premiers s’affrontent ensuite au second tour, avec les reports de voix estimés et les sondages de second tour. Nous faisons ${nSims} simulations.`,
+    methodBody: `Chaque simulation tire un premier tour à partir de notre moyenne de ${nPolls ?? '—'} sondages, avec l’incertitude qui reste d’ici au ${day(meta.election_date_first_round)}. Les deux premiers s’affrontent ensuite au second tour, avec les reports de voix estimés et ${nRunoffPolls ?? 'les'} sondages de second tour. Nous faisons ${nSims} simulations pour chaque liste de candidats.`,
     methodBullets: [
       'La chance de gagner l’élection compte les simulations où le candidat atteint le second tour puis le remporte.',
-      sd ? `Un duel de second tour peut encore bouger d’ici au ${day(data.meta.election_date_second_round)}. En 2017 et en 2022, certains duels testés en décembre ont varié de près de dix points avant avril. Nous laissons donc à chaque duel une marge d’incertitude de ${nf1.format(sd)} points (un écart-type).` : 'Un duel de second tour peut encore bouger de plusieurs points d’ici au vote.',
-      leadRange ? `Les instituts testent plusieurs listes de candidats. Le tableau utilise la liste la plus suivie. Selon la liste retenue, ${lead.candidate_name} gagne dans ${n100(leadRange.p_win_min)} à ${n100(leadRange.p_win_max)} cas sur 100. Nous ne donnons pas de probabilité aux différentes listes.` : 'Les instituts testent plusieurs listes de candidats. Le tableau utilise la plus suivie.',
-    ],
+      'Les instituts ne testent pas tous les mêmes candidats. Nous calculons les chances pour chaque liste testée, puis nous les réunissons : chaque liste pèse le nombre de sondages récents qui l’ont testée. Quand un candidat se retire, les listes qui le contenaient sont refaites sans lui. Ses électeurs se répartissent comme les sondages l’ont mesuré quand ils testent les deux hypothèses, et sinon selon la proximité politique.',
+      `Les reports de voix d’un premier tour à l’autre sont estimés. ${pct0((prov.exact_or_inverse ?? 0) * 100)} des voix reportées suivent un report mesuré pour ce duel précis, ${pct0((prov.family ?? 0) * 100)} un report mesuré pour la même famille politique, ${pct0((prov.camp ?? 0) * 100)} un report mesuré pour le même camp. Le reste (${pct0((prov.axis ?? 0) * 100)}) vient d’un modèle gauche-droite ajusté sur ces mesures, avec une incertitude plus large.`,
+      rnShift ? `Lors des trois seconds tours avec un candidat FN ou RN, les sondages de la dernière semaine l’ont surestimé : de 2,7 points en 2002, de 5,3 en 2017 et de 3,1 en 2022. Nous retirons donc ${nf1.format(rnShift)} points au candidat RN dans chaque second tour contre un autre parti, à peu près la moitié de l’écart moyen, par prudence sur trois cas.` : '',
+      sd ? `Un duel de second tour peut encore bouger d’ici au ${day(meta.election_date_second_round)}. En 2017 et en 2022, certains duels testés en décembre ont varié de près de dix points avant avril. Nous laissons donc à chaque duel une marge d’incertitude de ${nf1.format(sd)} points (un écart-type).` : '',
+      firstDate ? `L’historique refait le calcul d’aujourd’hui à chaque lundi depuis le ${day(firstDate)}, avec les seuls sondages publiés à cette date et les candidatures connues à cette date. Il ne montre pas ce que le site affichait alors.` : '',
+    ].filter(Boolean),
+    dataTitle: 'Données',
+    data: 'Les chiffres de cette page sont libres de réutilisation, avec la mention « Selon Vote-Scope » et un lien vers cette page :',
+    dataLinks: [['Chances du jour (JSON)', 'chances.json'], ['Historique hebdomadaire (JSON)', 'chances_history.json']],
+    api: 'Catalogue des données',
     credit: 'Le Grand Continent et BLUE ont publié le 7 décembre 2026 une simulation qui présente aussi deux chances par candidat.',
     creditLink: 'Lire leur article',
     back: 'Notre projection de la présidentielle',
@@ -95,23 +130,42 @@ const C = {
   en: {
     title: 'France 2027: each candidate’s chances',
     promise: 'We rerun the election thousands of times from published polls. For each candidate, the table shows in how many cases out of 100 they reach the runoff, and in how many they win.',
-    answer: lead ? `${lead.candidate_name} wins in ${n100(lead.p_win)} cases out of 100 and reaches the runoff in ${n100(lead.p_runoff)} out of 100.` : '',
+    answer: lead ? `${lead.name} wins in ${n100(lead.pWin)} cases out of 100 and reaches the runoff in ${n100(lead.pRunoff)} out of 100.` : '',
     colName: 'Candidate',
     colRunoff: 'Runoff',
     colWin: 'Wins',
-    tableMeta: `Candidate lineup most often tested by pollsters (with ${listNames}) · updated ${day(data.meta.run_date)}`,
-    whyTitle: often ? `Why ${often.candidate_name} so rarely wins` : '',
+    tableMeta: `All candidate lineups tested by pollsters, each weighted by the number of recent polls that tested it · updated ${day(meta.run_date)}`,
+    trendTitle: 'How these chances have changed',
+    trend: lead && w4 != null && w13 != null
+      ? `Four weeks ago, ${lead.name} won in ${n100(w4)} cases out of 100; three months ago, in ${n100(w13)} out of 100.`
+      : '',
+    stopped: stopped.map((s) => `${s.name}’s line ends on ${day(s.points[s.points.length - 1].date)}, the last week this candidate appeared in the lineups pollsters tested.`),
+    whyTitle: often ? `Why ${often.name} so rarely wins` : '',
     why: often ? [
-      `${often.candidate_name} reaches the runoff in ${n100(often.p_runoff)} cases out of 100, more often than anyone except ${lead.candidate_name}. Yet they win in only ${n100(often.p_win)} out of 100.${oftenShare != null ? ` Against ${lead.candidate_name}, runoff polls give them about ${pct0(oftenShare)} of the vote, and they win ${ifIn(often) ?? '?'} of those runoffs out of 100.` : ''}`,
-      ...rarer.map((r, i) => i > 0 ? `The same goes for ${r.candidate_name}: runoff in ${n100(r.p_runoff)} cases out of 100, a win in ${ifIn(r) ?? '?'} of those out of 100, so ${n100(r.p_win)} chances out of 100 overall.` : `${r.candidate_name} reaches the runoff less often (${n100(r.p_runoff)} cases out of 100). Once there, though, they win ${ifIn(r) ?? '?'} out of 100, which adds up to ${n100(r.p_win)} chances out of 100 of winning the election.`),
+      `${often.name} reaches the runoff in ${n100(often.pRunoff)} cases out of 100, more often than anyone except ${lead.name}. Yet they win in only ${n100(often.pWin)} out of 100.${oftenShare != null ? ` Against ${lead.name}, our estimate gives them about ${pct0(oftenShare)} of the runoff vote, and they win ${ifIn(often)} of those runoffs out of 100.` : ''}`,
+      ...rarer.map((r, i) => i > 0 ? `The same goes for ${r.name}: runoff in ${n100(r.pRunoff)} cases out of 100, a win in ${ifIn(r)} of those out of 100, so ${n100(r.pWin)} chances out of 100 overall.` : `${r.name} reaches the runoff less often (${n100(r.pRunoff)} cases out of 100). Once there, though, they win ${ifIn(r)} out of 100, which adds up to ${n100(r.pWin)} chances out of 100 of winning the election.`),
     ] : [],
+    duelsTitle: 'The most likely runoffs',
+    duelsCols: ['Runoff', 'Of 100', 'Winner', 'Polls'],
+    duelsMeta: '“Of 100”: how many simulations out of 100 produce this runoff. The figure after the winner: how many times out of 100 they win it. “Polls” counts the published runoff polls on this matchup.',
+    lineupsTitle: 'By candidate lineup',
+    lineupsBody: lead && leadMin != null && leadMax != null ? `Pollsters test several candidate lineups. Depending on the lineup, ${lead.name} wins in ${n100(leadMin)} to ${n100(leadMax)} cases out of 100. The figure at the top of the page combines them, each lineup weighted by the number of recent polls that tested it.` : '',
+    lineupsCols: ['Lineup tested', 'Weight', lead ? `${lead.shortName}, of 100` : ''],
+    shareTitle: 'Share these chances',
     methodTitle: 'How we calculate these chances',
-    methodBody: `Each simulation draws a first round from our average of ${nPolls} polls, with the uncertainty left until ${day(data.meta.election_date_first_round)}. The top two then meet in the runoff, using estimated vote transfers and runoff polls. We run ${nSims} simulations.`,
+    methodBody: `Each simulation draws a first round from our average of ${nPolls ?? '—'} polls, with the uncertainty left until ${day(meta.election_date_first_round)}. The top two then meet in the runoff, using estimated vote transfers and ${nRunoffPolls ?? ''} runoff polls. We run ${nSims} simulations for each candidate lineup.`,
     methodBullets: [
       'The chance of winning the election counts the simulations in which a candidate reaches the runoff and then wins it.',
-      sd ? `A runoff can still move before ${day(data.meta.election_date_second_round)}. In 2017 and 2022, some runoffs polled in December shifted by close to ten points before April. Each runoff therefore carries ${nf1.format(sd)} points of uncertainty (one standard deviation).` : 'A runoff can still move by several points before the vote.',
-      leadRange ? `Pollsters test several candidate lineups. The table uses the most polled one. Depending on the lineup, ${lead.candidate_name} wins in ${n100(leadRange.p_win_min)} to ${n100(leadRange.p_win_max)} cases out of 100. We do not assign probabilities to the lineups.` : 'Pollsters test several candidate lineups. The table uses the most polled one.',
-    ],
+      'Pollsters do not all test the same candidates. We compute the chances for each lineup tested, then combine them, each lineup weighted by the number of recent polls that tested it. When a candidate withdraws, the lineups that included them are rerun without them. Their voters are shared out as measured by polls that tested both versions, or otherwise by political proximity.',
+      `Vote transfers between rounds are estimated. ${pct0((prov.exact_or_inverse ?? 0) * 100)} of transferred votes follow a transfer measured for that exact runoff, ${pct0((prov.family ?? 0) * 100)} one measured for the same political family, ${pct0((prov.camp ?? 0) * 100)} one measured for the same camp. The rest (${pct0((prov.axis ?? 0) * 100)}) comes from a left-right model fitted to those measurements, with wider uncertainty.`,
+      rnShift ? `In the three runoffs with an FN or RN candidate, final-week polls overestimated that candidate: by 2.7 points in 2002, 5.3 in 2017 and 3.1 in 2022. We therefore take ${nf1.format(rnShift)} points off the RN candidate in every runoff against another party, about half the average error, to stay cautious with only three cases.` : '',
+      sd ? `A runoff can still move before ${day(meta.election_date_second_round)}. In 2017 and 2022, some runoffs polled in December shifted by close to ten points before April. Each runoff therefore carries ${nf1.format(sd)} points of uncertainty (one standard deviation).` : '',
+      firstDate ? `The history reruns today’s model every Monday since ${day(firstDate)}, using only the polls published and the candidacies known on that date. It does not show what the site displayed at the time.` : '',
+    ].filter(Boolean),
+    dataTitle: 'Data',
+    data: 'The figures on this page are free to reuse, credited “According to Vote-Scope” with a link to this page:',
+    dataLinks: [['Today’s chances (JSON)', 'chances.json'], ['Weekly history (JSON)', 'chances_history.json']],
+    api: 'Data catalogue',
     credit: 'Le Grand Continent and BLUE published a simulation on December 7, 2026 that also shows two chances per candidate.',
     creditLink: 'Read their article (in French)',
     back: 'Our presidential forecast',
@@ -120,23 +174,42 @@ const C = {
   es: {
     title: 'Presidencial francesa 2027: las probabilidades de cada candidato',
     promise: 'Repetimos la elección miles de veces a partir de las encuestas publicadas. Para cada candidato, la tabla indica en cuántos casos de cada 100 llega a la segunda vuelta y en cuántos gana.',
-    answer: lead ? `${lead.candidate_name} gana en ${n100(lead.p_win)} casos de cada 100 y llega a la segunda vuelta en ${n100(lead.p_runoff)} de cada 100.` : '',
+    answer: lead ? `${lead.name} gana en ${n100(lead.pWin)} casos de cada 100 y llega a la segunda vuelta en ${n100(lead.pRunoff)} de cada 100.` : '',
     colName: 'Candidato',
     colRunoff: 'Segunda vuelta',
     colWin: 'Gana',
-    tableMeta: `Lista de candidatos más probada por los institutos (con ${listNames}) · actualizado el ${day(data.meta.run_date)}`,
-    whyTitle: often ? `Por qué ${often.candidate_name} gana tan pocas veces` : '',
+    tableMeta: `Todas las listas de candidatos probadas por los institutos, cada una ponderada por el número de encuestas recientes que la probaron · actualizado el ${day(meta.run_date)}`,
+    trendTitle: 'Cómo han cambiado estas probabilidades',
+    trend: lead && w4 != null && w13 != null
+      ? `Hace cuatro semanas, ${lead.name} ganaba en ${n100(w4)} casos de cada 100; hace tres meses, en ${n100(w13)} de cada 100.`
+      : '',
+    stopped: stopped.map((s) => `La curva de ${s.name} termina el ${day(s.points[s.points.length - 1].date)}, última semana en que figuraba en las listas probadas por los institutos.`),
+    whyTitle: often ? `Por qué ${often.name} gana tan pocas veces` : '',
     why: often ? [
-      `${often.candidate_name} llega a la segunda vuelta en ${n100(often.p_runoff)} casos de cada 100, más que cualquier otro candidato salvo ${lead.candidate_name}. Sin embargo, solo gana en ${n100(often.p_win)} de cada 100.${oftenShare != null ? ` Frente a ${lead.candidate_name}, las encuestas de segunda vuelta le dan cerca del ${pct0(oftenShare)} de los votos, y gana ${ifIn(often) ?? '?'} de esos duelos de cada 100.` : ''}`,
-      ...rarer.map((r, i) => i > 0 ? `Lo mismo ocurre con ${r.candidate_name}: segunda vuelta en ${n100(r.p_runoff)} casos de cada 100, victoria en ${ifIn(r) ?? '?'} de esos casos de cada 100, es decir ${n100(r.p_win)} probabilidades sobre 100 en total.` : `${r.candidate_name} llega menos a la segunda vuelta (${n100(r.p_runoff)} casos de cada 100). Pero cuando llega, gana en ${ifIn(r) ?? '?'} de cada 100, lo que suma ${n100(r.p_win)} probabilidades sobre 100 de ganar la elección.`),
+      `${often.name} llega a la segunda vuelta en ${n100(often.pRunoff)} casos de cada 100, más que cualquier otro candidato salvo ${lead.name}. Sin embargo, solo gana en ${n100(often.pWin)} de cada 100.${oftenShare != null ? ` Frente a ${lead.name}, nuestra estimación le da cerca del ${pct0(oftenShare)} de los votos en la segunda vuelta, y gana ${ifIn(often)} de esos duelos de cada 100.` : ''}`,
+      ...rarer.map((r, i) => i > 0 ? `Lo mismo ocurre con ${r.name}: segunda vuelta en ${n100(r.pRunoff)} casos de cada 100, victoria en ${ifIn(r)} de esos casos de cada 100, es decir ${n100(r.pWin)} probabilidades sobre 100 en total.` : `${r.name} llega menos a la segunda vuelta (${n100(r.pRunoff)} casos de cada 100). Pero cuando llega, gana en ${ifIn(r)} de cada 100, lo que suma ${n100(r.pWin)} probabilidades sobre 100 de ganar la elección.`),
     ] : [],
+    duelsTitle: 'Las segundas vueltas más probables',
+    duelsCols: ['Segunda vuelta', 'De 100', 'Ganador', 'Encuestas'],
+    duelsMeta: '«De 100»: cuántas simulaciones de cada 100 dan esta segunda vuelta. La cifra tras el ganador: cuántas veces de cada 100 gana ese duelo. «Encuestas» cuenta las encuestas de segunda vuelta publicadas sobre este duelo.',
+    lineupsTitle: 'Según la lista de candidatos',
+    lineupsBody: lead && leadMin != null && leadMax != null ? `Los institutos prueban varias listas de candidatos. Según la lista, ${lead.name} gana en ${n100(leadMin)} a ${n100(leadMax)} casos de cada 100. La cifra de la cabecera las reúne: cada lista pesa el número de encuestas recientes que la probaron.` : '',
+    lineupsCols: ['Lista probada', 'Peso', lead ? `${lead.shortName}, de 100` : ''],
+    shareTitle: 'Compartir estas probabilidades',
     methodTitle: 'Cómo calculamos estas probabilidades',
-    methodBody: `Cada simulación sortea una primera vuelta a partir de nuestro promedio de ${nPolls} encuestas, con la incertidumbre que queda hasta el ${day(data.meta.election_date_first_round)}. Los dos primeros se enfrentan después en la segunda vuelta, con las transferencias de voto estimadas y las encuestas de segunda vuelta. Hacemos ${nSims} simulaciones.`,
+    methodBody: `Cada simulación sortea una primera vuelta a partir de nuestro promedio de ${nPolls ?? '—'} encuestas, con la incertidumbre que queda hasta el ${day(meta.election_date_first_round)}. Los dos primeros se enfrentan después en la segunda vuelta, con las transferencias de voto estimadas y ${nRunoffPolls ?? 'las'} encuestas de segunda vuelta. Hacemos ${nSims} simulaciones para cada lista de candidatos.`,
     methodBullets: [
       'La probabilidad de ganar la elección cuenta las simulaciones en las que el candidato llega a la segunda vuelta y la gana.',
-      sd ? `Una segunda vuelta todavía puede moverse antes del ${day(data.meta.election_date_second_round)}. En 2017 y 2022, algunos duelos medidos en diciembre variaron cerca de diez puntos antes de abril. Por eso cada duelo lleva ${nf1.format(sd)} puntos de incertidumbre (una desviación típica).` : 'Una segunda vuelta todavía puede moverse varios puntos antes de la votación.',
-      leadRange ? `Los institutos prueban varias listas de candidatos. La tabla usa la más encuestada. Según la lista, ${lead.candidate_name} gana en ${n100(leadRange.p_win_min)} a ${n100(leadRange.p_win_max)} casos de cada 100. No asignamos probabilidades a las listas.` : 'Los institutos prueban varias listas de candidatos. La tabla usa la más encuestada.',
-    ],
+      'Los institutos no prueban todos a los mismos candidatos. Calculamos las probabilidades para cada lista probada y después las reunimos: cada lista pesa el número de encuestas recientes que la probaron. Cuando un candidato se retira, las listas que lo incluían se rehacen sin él. Sus votantes se reparten como lo midieron las encuestas que probaron ambas hipótesis o, si no, según la proximidad política.',
+      `Las transferencias de voto entre vueltas son estimadas. El ${pct0((prov.exact_or_inverse ?? 0) * 100)} de los votos transferidos sigue una transferencia medida para ese duelo concreto, el ${pct0((prov.family ?? 0) * 100)} una medida para la misma familia política, el ${pct0((prov.camp ?? 0) * 100)} una medida para el mismo campo. El resto (${pct0((prov.axis ?? 0) * 100)}) viene de un modelo izquierda-derecha ajustado a esas mediciones, con una incertidumbre mayor.`,
+      rnShift ? `En las tres segundas vueltas con un candidato del FN o del RN, las encuestas de la última semana lo sobreestimaron: 2,7 puntos en 2002, 5,3 en 2017 y 3,1 en 2022. Por eso restamos ${nf1.format(rnShift)} puntos al candidato del RN en cada segunda vuelta contra otro partido, más o menos la mitad del error medio, por prudencia con solo tres casos.` : '',
+      sd ? `Una segunda vuelta todavía puede moverse antes del ${day(meta.election_date_second_round)}. En 2017 y 2022, algunos duelos medidos en diciembre variaron cerca de diez puntos antes de abril. Por eso cada duelo lleva ${nf1.format(sd)} puntos de incertidumbre (una desviación típica).` : '',
+      firstDate ? `El historial repite el cálculo de hoy cada lunes desde el ${day(firstDate)}, solo con las encuestas publicadas y las candidaturas conocidas en esa fecha. No muestra lo que el sitio publicaba entonces.` : '',
+    ].filter(Boolean),
+    dataTitle: 'Datos',
+    data: 'Las cifras de esta página se pueden reutilizar libremente, con la mención «Según Vote-Scope» y un enlace a esta página:',
+    dataLinks: [['Probabilidades del día (JSON)', 'chances.json'], ['Historial semanal (JSON)', 'chances_history.json']],
+    api: 'Catálogo de datos',
     credit: 'Le Grand Continent y BLUE publicaron el 7 de diciembre de 2026 una simulación que también muestra dos probabilidades por candidato.',
     creditLink: 'Leer su artículo (en francés)',
     back: 'Nuestro pronóstico presidencial',
@@ -145,7 +218,13 @@ const C = {
 }[locale];
 
 const candidatesHref = { fr: '/fr/france/candidats/', en: '/en/france/candidates/', es: '/es/france/candidatos/' }[locale];
+const apiHref = { fr: '/fr/api/', en: '/api/', es: '/es/api/' }[locale];
 const gcUrl = 'https://legrandcontinent.eu/fr/2026/12/07/marine-le-pen-a-73-de-chances-de-remporter-lelection-presidentielle-de-2027/';
+const sharePayload = {
+  rows: rows.map((r) => ({ name: r.name, color: r.color, pWin: r.pWin, pRunoff: r.pRunoff })),
+  runDate: meta.run_date,
+  trend: lead ? points.map((p) => p.candidates?.[lead.id]?.p_win ?? 0) : [],
+};
 ---
 
 <JurisdictionNav webKey="france" lang={locale} active="projection" />
@@ -153,10 +232,10 @@ const gcUrl = 'https://legrandcontinent.eu/fr/2026/12/07/marine-le-pen-a-73-de-c
 <PageHeader title={C.title} promise={C.promise} question={C.answer} preferredSourceLocale={locale} />
 
 {rows.length > 0 && (
-  <section class="container fpc-block">
+  <section class="container fpc-block" id="fr-chances">
     <ResultsTable
       lang={locale}
-      rows={rows.map((r) => ({ label: r.candidate_name, color: blocHex(r.bloc), seats: r.p_runoff, chance: r.p_win }))}
+      rows={rows.map((r) => ({ label: r.name, color: r.color, seats: r.pRunoff, chance: r.pWin }))}
       totalSeats={1}
       majority={1}
       chanceKind="majority"
@@ -164,6 +243,19 @@ const gcUrl = 'https://legrandcontinent.eu/fr/2026/12/07/marine-le-pen-a-73-de-c
       labels={{ name: C.colName, seats: C.colRunoff, chance: C.colWin }}
       meta={C.tableMeta}
     />
+    <h2 class="fpc-share-title">{C.shareTitle}</h2>
+    <FranceChancesShare locale={locale} payload={sharePayload} embedPath={`/${locale}/embed/france-chances`} client:visible />
+  </section>
+)}
+
+{points.length > 1 && (
+  <section class="container fpc-block" id="fr-chances-history">
+    <div class="vs-block fpc-read">
+      <h2>{C.trendTitle}</h2>
+      {C.trend && <p>{C.trend}</p>}
+      {C.stopped.map((t) => <p>{t}</p>)}
+    </div>
+    <FranceChancesHistory locale={locale} history={history} chances={chances} />
   </section>
 )}
 
@@ -176,10 +268,74 @@ const gcUrl = 'https://legrandcontinent.eu/fr/2026/12/07/marine-le-pen-a-73-de-c
   </section>
 )}
 
-<MethodologyNote title={C.methodTitle} body={C.methodBody} bullets={C.methodBullets} />
+{duels.length > 0 && (
+  <section class="container fpc-block" id="fr-chances-duels">
+    <div class="vs-block fpc-wide">
+      <h2>{C.duelsTitle}</h2>
+      <div class="fpc-scroll">
+        <table class="fpc-table">
+          <thead><tr>{C.duelsCols.map((c, i) => <th scope="col" class={i === 0 ? 'l' : ''}>{c}</th>)}</tr></thead>
+          <tbody>
+            {duels.slice(0, 8).map((d) => (
+              <tr>
+                <th scope="row" class="l" title={`${d.left} – ${d.right}`}>
+                  <span class="fpc-nm"><span class="fpc-dot" style={`background:${d.leftColor}`}></span>{d.leftShort}</span>
+                  <span class="fpc-vs">–</span>
+                  <span class="fpc-nm"><span class="fpc-dot" style={`background:${d.rightColor}`}></span>{d.rightShort}</span>
+                </th>
+                <td>{short100(d.pDuel)}</td>
+                <td>{d.winnerShort} {short100(d.winnerShare)}</td>
+                <td>{d.nPolls}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="vs-meta">{C.duelsMeta}</p>
+    </div>
+  </section>
+)}
+
+{lineups.length > 1 && (
+  <section class="container fpc-block" id="fr-chances-lineups">
+    <div class="vs-block fpc-wide">
+      <h2>{C.lineupsTitle}</h2>
+      {C.lineupsBody && <p class="fpc-lede">{C.lineupsBody}</p>}
+      <div class="fpc-scroll">
+        <table class="fpc-table">
+          <thead><tr>{C.lineupsCols.map((c, i) => <th scope="col" class={i === 0 ? 'l' : ''}>{c}</th>)}</tr></thead>
+          <tbody>
+            {lineups.map((l) => {
+              const c = lead ? (l.candidates as any[]).find((x) => x.id === lead.id) : null;
+              return (
+                <tr>
+                  <th scope="row" class="l">{String(l.label).split(' · ').join(', ')}</th>
+                  <td>{pct0(l.weight * 100)}</td>
+                  <td>{c ? short100(c.p_win) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+)}
+
+<div id="methodology">
+  <MethodologyNote title={C.methodTitle} body={C.methodBody} bullets={C.methodBullets} />
+</div>
 
 <section class="container fpc-block">
-  <p class="vs-meta">{C.credit} <a class="vs-link" href={gcUrl} rel="noopener">{C.creditLink}</a></p>
+  <div class="vs-block fpc-read">
+    <h2>{C.dataTitle}</h2>
+    <p>{C.data}</p>
+    <p class="fpc-links">
+      {C.dataLinks.map(([label, file]) => <a class="vs-link" href={`/web_data/france-presidential/${file}`}>{label}</a>)}
+      <a class="vs-link" href={apiHref}>{C.api}</a>
+    </p>
+  </div>
+  <p class="vs-meta fpc-credit">{C.credit} <a class="vs-link" href={gcUrl} rel="noopener">{C.creditLink}</a></p>
   <p class="fpc-links">
     <a class="vs-link" href={`/${locale}/france/`}>{C.back}</a>
     <a class="vs-link" href={candidatesHref}>{C.candidates}</a>
@@ -189,7 +345,25 @@ const gcUrl = 'https://legrandcontinent.eu/fr/2026/12/07/marine-le-pen-a-73-de-c
 <style>
   .fpc-block { padding-block: 32px; }
   .fpc-read { max-width: 760px; padding-top: 16px; }
-  .fpc-read h2 { margin: 0 0 12px; font-size: clamp(24px, 3vw, 32px); font-weight: 700; }
-  .fpc-read p { margin: 0 0 12px; color: var(--ink-2); font-size: 17px; line-height: 1.6; }
+  .fpc-wide { max-width: 900px; padding-top: 16px; }
+  .fpc-read h2, .fpc-wide h2 { margin: 0 0 12px; font-size: clamp(24px, 3vw, 32px); font-weight: 700; }
+  .fpc-read p, .fpc-lede { margin: 0 0 12px; color: var(--ink-2); font-size: 17px; line-height: 1.6; max-width: 72ch; }
+  #fr-chances-history :global(.fch) { margin-top: 16px; }
+  .fpc-share-title { margin: 24px 0 0; font-size: 19px; font-weight: 700; }
+  :global(.fcs) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  :global(.fcs .fr-module-share) { margin-block: 12px; }
+  :global(.fcs > .copy-link) { min-height: 40px; font-size: 13px; }
+  .fpc-scroll { overflow-x: auto; }
+  .fpc-table { width: 100%; border-collapse: collapse; font-size: 15px; border-top: 2px solid var(--ink); }
+  .fpc-table th, .fpc-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fpc-table thead th { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+  .fpc-table tbody th { font-weight: 600; }
+  .fpc-table .l { text-align: left; }
+  .fpc-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+  .fpc-vs { margin: 0 6px; color: var(--ink-3); }
+  .fpc-nm { white-space: nowrap; }
+  #fr-chances-lineups .fpc-table tbody th.l { white-space: normal; }
+  @media (max-width: 560px) { .fpc-table { font-size: 14px; } .fpc-table th, .fpc-table td { padding: 8px 5px; } }
+  .fpc-credit { margin-top: 24px; }
   .fpc-links { display: flex; flex-wrap: wrap; gap: 18px; margin: 16px 0 0; }
 </style>
