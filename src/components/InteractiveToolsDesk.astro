@@ -12,15 +12,16 @@ import federalDoc from '../../web_data/federal/simulator.json';
 import ontarioDoc from '../../web_data/ontario/simulator.json';
 import usHouseDoc from '../../web_data/us-house/simulator.json';
 import spainDoc from '../../web_data/spain/dhondt.json';
+import { simBlock, candidateNames } from '../lib/fr-pres-sim-data';
 
 interface Props { locale: 'fr' | 'en' | 'es' }
 const { locale } = Astro.props;
 const L = (fr: string, en: string, es: string) => ({ fr, en, es }[locale]);
 
 const paths = {
-  fr: { labs: '/fr/labs/', hub: '/fr/outils/', qc: '/fr/outils/simulateur-quebec/', ca: '/fr/outils/simulateur-canada/', on: '/fr/outils/simulateur-ontario/', match: '/fr/canada/quebec/match/', house: '/fr/outils/simulateur-chambre-us/', es: '/fr/outils/simulateur-espagne/' },
-  en: { labs: '/en/labs/', hub: '/en/tools/', qc: '/en/tools/quebec-simulator/', ca: '/en/tools/canada-simulator/', on: '/en/tools/ontario-simulator/', match: '/en/canada/quebec/match/', house: '/en/tools/us-house-simulator/', es: '/en/tools/spain-simulator/' },
-  es: { labs: '/es/labs/', hub: '/es/herramientas/', qc: '/es/herramientas/simulador-quebec/', ca: '/es/herramientas/simulador-canada/', on: '/es/herramientas/simulador-ontario/', match: '/es/canada/quebec/match/', house: '/es/herramientas/simulador-camara-us/', es: '/es/herramientas/simulador-espana/' },
+  fr: { labs: '/fr/labs/', hub: '/fr/outils/', qc: '/fr/outils/simulateur-quebec/', ca: '/fr/outils/simulateur-canada/', on: '/fr/outils/simulateur-ontario/', match: '/fr/canada/quebec/match/', frPres: '/fr/outils/simulateur-presidentielle/', house: '/fr/outils/simulateur-chambre-us/', es: '/fr/outils/simulateur-espagne/' },
+  en: { labs: '/en/labs/', hub: '/en/tools/', qc: '/en/tools/quebec-simulator/', ca: '/en/tools/canada-simulator/', on: '/en/tools/ontario-simulator/', match: '/en/canada/quebec/match/', frPres: '/en/tools/french-presidential-simulator/', house: '/en/tools/us-house-simulator/', es: '/en/tools/spain-simulator/' },
+  es: { labs: '/es/labs/', hub: '/es/herramientas/', qc: '/es/herramientas/simulador-quebec/', ca: '/es/herramientas/simulador-canada/', on: '/es/herramientas/simulador-ontario/', match: '/es/canada/quebec/match/', frPres: '/es/herramientas/simulador-presidencial-francia/', house: '/es/herramientas/simulador-camara-us/', es: '/es/herramientas/simulador-espana/' },
 }[locale];
 
 const dateFmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(
@@ -55,6 +56,11 @@ const sims = [
     cta: L('Ouvrir le simulateur québécois', 'Open the Quebec simulator', 'Abrir el simulador de Quebec'), p: preview(quebecDoc, simLabel) },
 ];
 
+// Aperçu réel du simulateur présidentiel : le favori de la liste la plus sondée.
+const frPresFav = [...simBlock.lineups[0].candidates].sort((a, b) => b.published.p_win - a.published.p_win)[0];
+const frPresFavName = candidateNames[frPresFav.id] ?? frPresFav.id;
+const frPresWin = Math.round(frPresFav.published.p_win * 100);
+
 const T = {
   title: L('Simulateurs et outils', 'Simulators and tools', 'Simuladores y herramientas'),
   promise: L('Changez les intentions de vote et voyez les sièges bouger. Votre scénario reste le vôtre : il ne remplace pas notre projection.',
@@ -64,6 +70,14 @@ const T = {
   start: (d: string, total: number) => L(`Point de départ : notre projection du ${d}, sur ${total} sièges`, `Starting point: our ${d} forecast, out of ${total} seats`, `Punto de partida: nuestra proyección del ${d}, de ${total} escaños`),
   majority: (m: number) => L(`majorité à ${m}`, `${m} for a majority`, `mayoría con ${m}`),
   otherTitle: L('Autres outils', 'Other tools', 'Otras herramientas'),
+  frPresName: L('Présidentielle française 2027', 'French presidential election 2027', 'Presidencial francesa de 2027'),
+  frPresWhat: L('Choisissez les candidats, réglez le premier tour et voyez qui atteint le second tour, puis qui gagne. Le calcul se fait sur votre appareil, avec notre modèle.',
+                'Pick the candidates, set the first round and see who reaches the runoff, then who wins. It runs on your device, with our model.',
+                'Elija los candidatos, ajuste la primera vuelta y vea quién llega a la segunda vuelta y quién gana. El cálculo se hace en su dispositivo, con nuestro modelo.'),
+  frPresStart: (d: string) => L(`Point de départ : notre projection du ${d}. ${frPresFavName} gagne dans ${frPresWin} cas sur 100.`,
+                                `Starting point: our ${d} forecast. ${frPresFavName} wins in ${frPresWin} cases out of 100.`,
+                                `Punto de partida: nuestra proyección del ${d}. ${frPresFavName} gana en ${frPresWin} casos de cada 100.`),
+  frPresCta: L('Ouvrir le simulateur présidentiel', 'Open the presidential simulator', 'Abrir el simulador presidencial'),
   matchName: L('Le Match', 'The Match', 'El Match'),
   matchWhat: L('Quelle circonscription du Québec vous ressemble? Répondez à quelques questions sur l’économie, le logement ou l’environnement, et comparez vos réponses aux votes réels.',
                'Which Quebec riding is most like you? Answer a few questions on the economy, housing or the environment and compare your answers with how places actually voted.',
@@ -115,6 +129,14 @@ const alternates = { en: 'https://vote-scope.com/en/tools', fr: 'https://vote-sc
 
       <h2 class="tools-h2">{T.otherTitle}</h2>
       <ul>
+        <li class="tool-row is-text">
+          <div class="tool-text">
+            <h3><a href={paths.frPres}>{T.frPresName}</a></h3>
+            <p>{T.frPresWhat}</p>
+            <p class="vs-meta">{T.frPresStart(dateFmt(simBlock.run_date))}</p>
+            <a class="vs-link" href={paths.frPres}>{T.frPresCta}</a>
+          </div>
+        </li>
         <li class="tool-row is-text">
           <div class="tool-text">
             <h3><a href={paths.match}>{T.matchName}</a></h3>

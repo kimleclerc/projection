@@ -9,8 +9,10 @@
  * 3. que les retraits conservent 100 % des voix et suivent la règle annoncée ;
  * 4. que le calcul est déterministe et ne saute pas pour un petit mouvement.
  *
- * Tant que le moteur n'exporte pas encore `chances_simulator.json`, le
- * gardien tourne sur le bloc du run du 7 déc. 2026 (scripts/fixtures).
+ * Source : FR_PRES_SIM_BLOCK si défini, sinon
+ * web_data/france-presidential/chances_simulator.json, sinon la copie du
+ * fichier livré par le moteur (models 3de779bd6, run du 7 déc. 2026) dans
+ * scripts/fixtures.
  */
 import fs from 'node:fs';
 import path from 'node:path';

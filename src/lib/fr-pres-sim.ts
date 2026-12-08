@@ -12,7 +12,9 @@
 import { Rng } from './fr-pres-sim-rng.ts';
 
 export const SIM_ALGORITHM = 'fr_pres_sim_v1';
-export const SIM_SCHEMA_MAJOR = 0;
+export const SIM_SCHEMA_MAJOR = 1;
+/** Ordre des étapes du second tour annoncé par le bloc (champ runoff.order). */
+export const SIM_RUNOFF_ORDER = 'blend, noise, clip, rn_shift, clip';
 
 export type TransferRow = [number, number, number, number, number] | null;
 
@@ -39,6 +41,8 @@ export interface SimDuel {
 export interface SimLineup {
   id: string;
   label: string;
+  /** Poids de la liste dans l'agrégat des chances (pour information). */
+  weight?: number;
   /** Liste dérivée d'une liste sondée par le retrait d'un candidat. */
   derived_from?: string;
   candidates: SimCandidate[];
@@ -68,7 +72,10 @@ export interface SimulatorBlock {
     win_threshold: number;
     /** Lien entre les deux tours : non porté par fr_pres_sim_v1, le bloc est refusé s'il est actif. */
     link_first_round?: boolean;
+    order?: string;
   };
+  /** Registre des candidats : nom affichable, identifiant court, bloc, FN/RN. */
+  candidates?: Record<string, { short_id: string; name: string; bloc: string; rn: boolean }>;
   exits: SimExit[];
   lineups: SimLineup[];
 }
@@ -135,6 +142,7 @@ export function checkBlock(block: SimulatorBlock): string | null {
   if (!block || block.algorithm !== SIM_ALGORITHM) return `algorithme inconnu : ${block?.algorithm}`;
   const major = Number(String(block.schema_version).split('.')[0]);
   if (major !== SIM_SCHEMA_MAJOR) return `version de schéma inconnue : ${block.schema_version}`;
+  if (block.runoff.order && block.runoff.order !== SIM_RUNOFF_ORDER) return `ordre du second tour inconnu : ${block.runoff.order}`;
   if (block.runoff.link_first_round) return 'lien entre les deux tours actif : non pris en charge par fr_pres_sim_v1';
   if (block.first_round.draw_space !== 'share') return `espace de tirage inconnu : ${block.first_round.draw_space}`;
   for (const l of block.lineups) {

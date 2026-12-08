@@ -13,11 +13,12 @@ const fixture = import.meta.glob('../../scripts/fixtures/fr-pres-simulator-2026-
 export const simBlock = (Object.values(live)[0] ?? Object.values(fixture)[0]) as SimulatorBlock;
 export const simBlockIsFixture = Object.values(live).length === 0;
 
-/** Noms complets, tirés des listes publiées (le bloc ne porte que les identifiants). */
+/** Noms complets : registre du bloc, sinon listes publiées. */
 export const candidateNames: Record<string, string> = (() => {
   const names: Record<string, string> = {};
+  for (const [id, c] of Object.entries(simBlock.candidates ?? {})) names[id] = c.name;
   for (const s of (latest as any).scenarios ?? []) {
-    for (const q of s.qualification ?? []) names[q.candidate_id] = q.candidate_name;
+    for (const q of s.qualification ?? []) names[q.candidate_id] ??= q.candidate_name;
   }
   return names;
 })();
